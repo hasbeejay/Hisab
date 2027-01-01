@@ -1,4 +1,4 @@
-const version = "hisab-v2";
+const version = "hisab-v3";
 const assets = ["/offline.html", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 self.addEventListener("install", (event) =>
   event.waitUntil(caches.open(version).then((cache) => cache.addAll(assets))),

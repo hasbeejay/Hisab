@@ -3,8 +3,8 @@
   "short_name": "Hisab",
   "display": "standalone",
   "start_url": "/overview",
-  "background_color": "#f6f8f9",
-  "theme_color": "#087657",
+  "background_color": "#f8f4f0",
+  "theme_color": "#312c51",
   "icons": [
     {
       "src": "/icon.svg",

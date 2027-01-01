@@ -1,5 +1,6 @@
+import { accountName, loginIdentifier } from "./identity";
 import { createClient } from "@supabase/supabase-js";
-import { type Entry, split } from "./ledger";
+import { type Entry, split, amountToPay, signed, ledger } from "./ledger";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const db = url && key ? createClient(url, key) : null;
@@ -12,6 +13,16 @@ export type Friendship = {
   accepted: boolean;
 };
 export type Notice = {
+  details?: {
+    type: "request" | "payment";
+    you_owe: number;
+    they_owe: number;
+    remaining: number;
+    note: string;
+    bank?: string;
+    transaction_id?: string;
+    sent?: boolean;
+  } | null;
   id: string;
   actor_name: string;
   event: string;
@@ -52,6 +63,7 @@ export type Part = {
   amount: number;
 };
 export type Data = {
+  username?: string;
   friendships?: Friendship[];
   notifications?: Notice[];
   profile: Profile | null;
@@ -120,7 +132,41 @@ function sample(): Data {
       ][i],
     };
   });
+  // Example of two obligations offsetting to the same Rs. 12,000 balance.
+  transactions[2].amount = 1500000;
+  transactions.push({
+    ...transactions[2],
+    id: "8",
+    kind: "covered",
+    amount: 300000,
+    category: "Travel",
+    description: "Train tickets",
+    day: transactions[4].day,
+    created_at: transactions[4].created_at,
+  });
   return {
+    username: "hassan_ali",
+    notifications: [
+      {
+        id: "demo-request",
+        contact_id: "1",
+        actor_name: "Ali Raza",
+        event: "requested payment",
+        kind: null,
+        amount: 500000,
+        currency: "PKR",
+        delta: null,
+        seen: false,
+        created_at: new Date().toISOString(),
+        details: {
+          type: "request",
+          you_owe: 500000,
+          they_owe: 0,
+          remaining: -500000,
+          note: "I need it today.",
+        },
+      },
+    ],
     profile: {
       name: "Hassan Ali",
       currency: "PKR",
@@ -172,6 +218,7 @@ export async function read(demo: boolean): Promise<Data> {
     expense_participants,
     friendships,
     notifications,
+    paid,
   ] = await Promise.all(
     [
       "profiles",
@@ -181,9 +228,18 @@ export async function read(demo: boolean): Promise<Data> {
       "expense_participants",
       "friendships",
       "notifications",
+      "paid_entries",
     ].map(all),
   );
+  const archived = new Set(
+    (paid as { id: string; repayment_id: string | null }[]).flatMap((x) => [
+      x.id,
+      x.repayment_id,
+    ]),
+  );
+  for (const e of transactions as Entry[]) e.archived = archived.has(e.id);
   return {
+    username: accountName(user.email),
     friendships,
     notifications,
     profile: profiles[0] ?? null,
@@ -223,7 +279,7 @@ export async function save(
     return;
   }
   const d = await read(true);
-  if (table === "profiles") d.profile = values as Profile;
+  if (table === "profiles") d.profile = { ...d.profile, ...values } as Profile;
   else {
     const rows = d[table],
       i = rows.findIndex((r) => r.id === id);
@@ -264,5 +320,160 @@ export async function save(
       }
     }
   }
+  sessionStorage.setItem(storage, JSON.stringify(d));
+}
+
+export async function markPaid(demo: boolean, e: Entry) {
+  const now = new Date(),
+    day = new Date(+now - now.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  if (!demo) {
+    const { error } = await db!.rpc("mark_paid", {
+      entry_id: e.id,
+      expected_amount: e.amount,
+      paid_day: day,
+    });
+    if (error) throw Error(error.message);
+    return;
+  }
+  const d = await read(true);
+  const original = d.transactions.find((x) => x.id === e.id);
+  if (!original || original.archived) return;
+  const amount = amountToPay(
+    original,
+    ledger(d.transactions).balances.get(e.contact_id) ?? 0,
+  );
+  original.archived = true;
+  if (amount)
+    d.transactions.push({
+      id: crypto.randomUUID(),
+      contact_id: e.contact_id,
+      kind: signed(e) > 0 ? "received" : "repaid",
+      day,
+      amount,
+      archived: true,
+      category: "Repayment",
+      description: "Paid · " + (e.description || e.category),
+      created_at: now.toISOString(),
+    });
+  sessionStorage.setItem(storage, JSON.stringify(d));
+}
+
+export async function updateLogin(
+  demo: boolean,
+  username: string,
+  password: string,
+  previous?: string,
+) {
+  const name = username.trim().toLowerCase();
+  const email =
+    name && name !== previous ? loginIdentifier(name, true) : undefined;
+  if (password && password.length < 8)
+    throw Error("Use at least 8 characters for the password.");
+  if (demo) {
+    if (password) throw Error("Use a live account to change passwords.");
+    const d = await read(true);
+    d.username = name;
+    sessionStorage.setItem(storage, JSON.stringify(d));
+    return;
+  }
+  if (!email && !password) return;
+  const { data, error } = await db!.auth.updateUser({
+    ...(email ? { email } : {}),
+    ...(password ? { password } : {}),
+  });
+  if (error) throw Error(error.message);
+  if (email && data.user.email !== email)
+    throw Error(
+      "Username change pending. Check your Supabase email-change settings.",
+    );
+}
+export async function markRead(demo: boolean, ids: string[]) {
+  if (!ids.length) return;
+  if (demo) {
+    const d = await read(true);
+    for (const item of d.notifications ?? [])
+      if (ids.includes(item.id)) item.seen = true;
+    sessionStorage.setItem(storage, JSON.stringify(d));
+    return;
+  }
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error } = await db!
+      .from("notifications")
+      .update({ seen: true })
+      .in("id", ids.slice(i, i + 100));
+    if (error) throw Error(error.message);
+  }
+}
+export type LedgerAction = {
+  action_id: string;
+  person: string;
+  operation: "request" | "received" | "repaid";
+  value_minor: number;
+  expected_net: number;
+  note: string;
+  bank_name: string;
+  entry_day: string;
+};
+export async function sendLedgerAction(demo: boolean, a: LedgerAction) {
+  if (!demo) {
+    const { error } = await db!.rpc("ledger_action", a);
+    if (error) throw Error(error.message);
+    return;
+  }
+  const d = await read(true),
+    contact = d.contacts.find((c) => c.id === a.person);
+  const sides = ledger(d.transactions).sides.get(a.person);
+  if (
+    !sides ||
+    !contact ||
+    -sides.toSend !== a.expected_net ||
+    a.value_minor > Math.abs(sides.toSend) ||
+    a.value_minor <= 0
+  )
+    throw Error("Balance changed. Refresh your ledger.");
+  if (d.notifications?.some((n) => n.id === a.action_id)) return;
+  const request = a.operation === "request",
+    time = new Date().toISOString();
+  const delta = request
+    ? 0
+    : a.operation === "received"
+      ? -a.value_minor
+      : a.value_minor;
+  if (a.operation !== "request")
+    d.transactions.push({
+      id: a.action_id,
+      contact_id: a.person,
+      day: a.entry_day,
+      kind: a.operation,
+      description: a.note,
+      bank: a.bank_name,
+      amount: a.value_minor,
+      category: "Repayment",
+      created_at: time,
+    });
+  d.notifications ??= [];
+  d.notifications.push({
+    id: a.action_id,
+    contact_id: a.person,
+    actor_name: contact.name,
+    event: request ? "Payment request" : "Payment recorded",
+    kind: null,
+    amount: a.value_minor,
+    currency: d.profile!.currency,
+    delta,
+    seen: true,
+    created_at: time,
+    details: {
+      type: request ? "request" : "payment",
+      you_owe: sides.youOwe,
+      they_owe: sides.theyOwe,
+      remaining: a.expected_net + delta,
+      note: a.note,
+      bank: a.bank_name,
+      sent: true,
+    },
+  });
   sessionStorage.setItem(storage, JSON.stringify(d));
 }

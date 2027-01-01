@@ -1,27 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { PhotoPicker } from "./photo";
+import { X, Check, ReceiptText } from "lucide-react";
 import { z } from "zod";
 import { Button } from "./ui/button";
-import { type Data, save } from "../lib/data";
+import { type Data, save, updateLogin } from "../lib/data";
 import {
   categories,
   decimal,
   labels,
   minor,
-  settle,
   split,
   type Kind,
 } from "../lib/ledger";
 export type Mode = {
-  type: "profile" | "contact" | "transaction" | "expense" | "settle";
+  type:
+    "profile" | "contact" | "transaction" | "expense" | "settle" | "request";
   id?: string;
+  requested?: number;
   person?: string;
 };
 const nameSchema = z.string().trim().min(1, "Name is required").max(80);
-const avatarSchema = z
-  .url({ protocol: /^https$/ })
-  .max(500)
-  .nullable();
 function today() {
   const now = new Date();
   return new Date(+now - now.getTimezoneOffset() * 60000)
@@ -32,7 +30,6 @@ export function Editor({
   mode,
   d,
   demo,
-  balance,
   close,
   done,
   money,
@@ -40,7 +37,6 @@ export function Editor({
   mode: Mode;
   d: Data;
   demo: boolean;
-  balance: number;
   close: () => void;
   done: () => void;
   money: (n: number) => string;
@@ -56,14 +52,13 @@ export function Editor({
     [error, setError] = useState(""),
     [confirm, setConfirm] = useState(""),
     [kind, setKind] = useState<Kind>(entry?.kind ?? "lent");
-  const settlement = type === "settle",
-    expense = type === "expense",
+  const [photo, setPhoto] = useState<string | null>(contact?.avatar ?? null),
+    [lookup, find] = useState("");
+  const expense = type === "expense",
     settings = type === "profile",
     personal = settings || type === "contact",
     who = settings ? profile : contact;
-  const [amount, setAmount] = useState(
-      old ? decimal(old.amount) : settlement ? decimal(balance) : "",
-    ),
+  const [amount, setAmount] = useState(old ? decimal(old.amount) : ""),
     [payer, setPayer] = useState(bill?.payer ?? "me"),
     [custom, setCustom] = useState(!!bill);
   const previous = d.expense_participants.filter((p) => p.expense_id === id);
@@ -88,8 +83,7 @@ export function Editor({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  let previewTone = "",
-    preview = "",
+  let preview = "",
     allocations: ReturnType<typeof split> = [];
   function calculate() {
     return split(
@@ -101,20 +95,13 @@ export function Editor({
   }
   try {
     if (amount && expense) allocations = calculate();
-    if (settlement && amount) {
-      const n = settle(balance, minor(amount)).after;
-      previewTone = n > 0 ? "green" : n < 0 ? "red" : "";
-      preview = n
-        ? (n > 0 ? "They will owe you " : "You will owe ") + money(Math.abs(n))
-        : "Fully settled";
-    }
   } catch (err) {
     preview = (err as Error).message;
   }
-  const title = settlement
-    ? balance > 0
-      ? "Record money received"
-      : "Record money repaid"
+  const title = expense
+    ? id
+      ? "Edit shared bill"
+      : "Split a bill"
     : settings
       ? profile
         ? "Edit profile"
@@ -134,17 +121,24 @@ export function Editor({
       else if (personal) {
         const common = {
           name: nameSchema.parse(get("name")),
-          avatar: avatarSchema.parse(get("avatar") || null),
         };
-        if (settings)
+        if (settings) {
+          if (profile)
+            await updateLogin(
+              demo,
+              get("username"),
+              String(fd.get("password") ?? ""),
+              d.username,
+            );
           await save(demo, "profiles", profile ? "update" : "insert", key, {
             ...common,
-            theme: get("theme"),
+            theme: profile?.theme ?? "light",
             currency: get("currency") || profile?.currency,
           });
-        else
+        } else
           await save(demo, "contacts", op, key, {
             ...common,
+            avatar: photo,
             phone: get("phone") || null,
             email: z
               .email()
@@ -179,8 +173,8 @@ export function Editor({
         else
           await save(demo, "transactions", op, key, {
             ...base,
-            kind: settlement ? settle(balance, n).kind : kind,
-            contact_id: settlement ? person : get("contact"),
+            kind,
+            contact_id: get("contact"),
           });
       }
       done();
@@ -198,6 +192,7 @@ export function Editor({
   return (
     <dialog
       ref={dialog}
+      className={expense ? "bill-editor" : undefined}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -232,7 +227,7 @@ export function Editor({
           {personal ? (
             <>
               <label>
-                Display name
+                Name
                 <input
                   required
                   name="name"
@@ -240,18 +235,38 @@ export function Editor({
                   defaultValue={who?.name}
                 />
               </label>
-              <label>
-                Avatar URL
-                <input
-                  name="avatar"
-                  type="url"
-                  placeholder="https://"
-                  maxLength={500}
-                  defaultValue={who?.avatar ?? ""}
-                />
-              </label>
               {settings ? (
                 <>
+                  {profile && (
+                    <>
+                      <label>
+                        Username
+                        <input
+                          required
+                          name="username"
+                          defaultValue={d.username ?? ""}
+                          autoCapitalize="none"
+                          autoComplete="username"
+                          pattern="[a-zA-Z0-9][a-zA-Z0-9_]{2,29}"
+                        />
+                      </label>
+                      <label>
+                        Password
+                        <input
+                          type="password"
+                          name="password"
+                          disabled={demo}
+                          minLength={8}
+                          placeholder={
+                            demo
+                              ? "Unavailable in demo"
+                              : "Leave blank to keep current"
+                          }
+                          autoComplete="new-password"
+                        />
+                      </label>
+                    </>
+                  )}
                   <label>
                     Currency
                     <select
@@ -273,16 +288,11 @@ export function Editor({
                   <small>
                     Currency locks while you have entries or connected friends.
                   </small>
-                  <label>
-                    Theme
-                    <select name="theme" defaultValue={profile?.theme}>
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
-                    </select>
-                  </label>
                 </>
               ) : (
                 <>
+                  <PhotoPicker onPhoto={async (data) => setPhoto(data)} />
+                  {photo && <small>Photo selected</small>}
                   <label>
                     Phone
                     <input
@@ -324,7 +334,7 @@ export function Editor({
             </>
           ) : (
             <>
-              {!expense && !settlement && (
+              {!expense && (
                 <>
                   <label>
                     Person
@@ -361,15 +371,8 @@ export function Editor({
                   </label>
                 </>
               )}
-              {settlement && (
-                <p>
-                  {people.find((c) => c.id === person)?.name} · Outstanding{" "}
-                  <strong className={balance > 0 ? "green" : "red"}>
-                    {money(Math.abs(balance))}
-                  </strong>
-                </p>
-              )}
-              <label>
+              <label className={expense ? "bill-total" : undefined}>
+                {expense && <ReceiptText size={20} />}{" "}
                 {expense ? "Bill total" : "Amount"} ({profile?.currency})
                 <input
                   inputMode="decimal"
@@ -381,99 +384,162 @@ export function Editor({
               </label>
               {expense && (
                 <>
-                  <label>
-                    Paid by
-                    <select
-                      value={payer}
-                      onChange={(e) => setPayer(e.target.value)}
-                    >
-                      <option value="me">You</option>
-                      {people
-                        .filter((c) => selected.includes(c.id))
-                        .map((c) => (
+                  <div className="bill-controls">
+                    <label>
+                      Paid by
+                      <select
+                        value={payer}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setPayer(next);
+                          if (!selected.includes(next))
+                            select([...selected, next]);
+                        }}
+                      >
+                        <option value="me">You</option>
+                        {people.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
-                            {d.contacts.find((x) => x.id === c.id)
-                              ?.linked_user_id
-                              ? " · Friend"
-                              : ""}
                           </option>
                         ))}
-                    </select>
-                  </label>
-                  <label>
-                    Split
-                    <select
-                      value={custom ? "custom" : "equal"}
-                      onChange={(e) => setCustom(e.target.value === "custom")}
-                    >
-                      <option value="equal">Equally</option>
-                      <option value="custom">Custom amounts</option>
-                    </select>
-                  </label>
-                  <strong>Participants</strong>
-                  {[{ id: "me", name: "You" }, ...people].map((c) => (
-                    <div key={c.id} className="heading">
-                      <label>
-                        <input
-                          type="checkbox"
-                          disabled={c.id === "me"}
-                          checked={selected.includes(c.id)}
-                          onChange={(e) => {
-                            if (!e.target.checked && payer === c.id)
-                              setPayer("me");
-                            select(
-                              e.target.checked
-                                ? [...selected, c.id]
-                                : selected.filter((x) => x !== c.id),
-                            );
+                      </select>
+                    </label>
+                    <div>
+                      <b>Split method</b>
+                      <div className="segments">
+                        <button
+                          type="button"
+                          aria-pressed={!custom}
+                          onClick={() => setCustom(false)}
+                        >
+                          Equal
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={custom}
+                          onClick={() => {
+                            if (!custom && allocations.length)
+                              allocate(
+                                Object.fromEntries(
+                                  allocations.map((a) => [
+                                    a.id,
+                                    decimal(a.amount),
+                                  ]),
+                                ),
+                              );
+                            setCustom(true);
                           }}
-                        />{" "}
-                        {c.name}
-                        {d.contacts.find((x) => x.id === c.id)?.linked_user_id
-                          ? " · Friend"
-                          : ""}
-                      </label>
-                      {selected.includes(c.id) &&
-                        (custom ? (
-                          <input
-                            style={{ width: 120 }}
-                            aria-label={c.name + " share"}
-                            required
-                            inputMode="decimal"
-                            value={shares[c.id] ?? ""}
-                            onChange={(e) =>
-                              allocate({ ...shares, [c.id]: e.target.value })
-                            }
-                          />
-                        ) : (
-                          <span>
-                            {decimal(
-                              allocations.find((x) => x.id === c.id)?.amount ??
-                                0,
-                            )}
-                          </span>
-                        ))}
+                        >
+                          Custom
+                        </button>
+                      </div>
                     </div>
-                  ))}
-                  {allocations
-                    .filter((x) => x.change)
-                    .map((x) => (
-                      <small
-                        key={x.id}
-                        className={x.change > 0 ? "green" : "red"}
-                      >
-                        {people.find((c) => c.id === x.id)?.name} ·{" "}
-                        {x.change > 0 ? "Owes you" : "You owe"}{" "}
-                        {money(Math.abs(x.change))}
-                      </small>
-                    ))}
+                  </div>
+                  <div className="heading">
+                    <strong>Participants · {selected.length}</strong>
+                    <button
+                      className="select-all"
+                      type="button"
+                      onClick={() => {
+                        if (selected.length === people.length + 1) {
+                          select(["me"]);
+                          setPayer("me");
+                        } else select(["me", ...people.map((c) => c.id)]);
+                      }}
+                    >
+                      {selected.length === people.length + 1
+                        ? "Clear"
+                        : "Select all"}
+                    </button>
+                  </div>
+                  {people.length > 5 && (
+                    <input
+                      placeholder="Find a person"
+                      aria-label="Find a person"
+                      value={lookup}
+                      onChange={(e) => find(e.target.value)}
+                    />
+                  )}
+                  <div className="participant-list">
+                    {[{ id: "me", name: "You" }, ...people]
+                      .filter(
+                        (c) =>
+                          selected.includes(c.id) ||
+                          c.name
+                            .toLowerCase()
+                            .includes(lookup.trim().toLowerCase()),
+                      )
+                      .map((c) => {
+                        const checked = selected.includes(c.id),
+                          part = allocations.find((a) => a.id === c.id);
+                        return (
+                          <div className="participant" key={c.id}>
+                            <button
+                              type="button"
+                              disabled={c.id === "me"}
+                              aria-pressed={checked}
+                              onClick={() => {
+                                if (checked && payer === c.id) setPayer("me");
+                                select(
+                                  checked
+                                    ? selected.filter((x) => x !== c.id)
+                                    : [...selected, c.id],
+                                );
+                              }}
+                            >
+                              <i>{checked ? <Check size={17} /> : c.name[0]}</i>
+                              <span>
+                                {c.name}
+                                {payer === c.id && <small>Paid the bill</small>}
+                              </span>
+                            </button>
+                            {checked &&
+                              (custom ? (
+                                <input
+                                  required
+                                  aria-label={c.name + " share"}
+                                  inputMode="decimal"
+                                  placeholder="0.00"
+                                  value={shares[c.id] ?? ""}
+                                  onChange={(e) =>
+                                    allocate({
+                                      ...shares,
+                                      [c.id]: e.target.value,
+                                    })
+                                  }
+                                />
+                              ) : (
+                                <b>{part ? money(part.amount) : "—"}</b>
+                              ))}
+                          </div>
+                        );
+                      })}
+                  </div>
+                  {preview && <small role="status">{preview}</small>}
+                  {!!allocations.length && (
+                    <div className="breakdown">
+                      {allocations
+                        .filter((a) => a.change !== 0)
+                        .map((a) => (
+                          <div key={a.id}>
+                            {people.find((c) => c.id === a.id)?.name}
+                            <b className={a.change > 0 ? "green" : "red"}>
+                              {a.change > 0 ? "Owes you" : "You owe"}{" "}
+                              {money(Math.abs(a.change))}
+                            </b>
+                          </div>
+                        ))}
+                      <div>
+                        Your share
+                        <b>
+                          {money(
+                            allocations.find((a) => a.id === "me")?.amount ?? 0,
+                          )}
+                        </b>
+                      </div>
+                    </div>
+                  )}
                 </>
-              )}
-              {preview && (
-                <strong className={previewTone} role="status">
-                  {preview}
-                </strong>
               )}
               <div className="pair">
                 <label>
@@ -492,7 +558,7 @@ export function Editor({
                     key={kind}
                     defaultValue={
                       old?.category ??
-                      (settlement || ["received", "repaid"].includes(kind)
+                      (["received", "repaid"].includes(kind)
                         ? "Repayment"
                         : expense
                           ? "Food and drinks"
@@ -547,11 +613,16 @@ export function Editor({
           </>
         ) : (
           <>
-            <Button disabled={busy}>
+            <Button
+              className={expense ? "save-bill" : undefined}
+              disabled={busy || (expense && !allocations.length)}
+            >
               {busy
                 ? "Saving…"
-                : settlement
-                  ? "Confirm repayment"
+                : expense
+                  ? id
+                    ? "Save changes"
+                    : "Save split"
                   : settings && !profile
                     ? "Start using Hisab"
                     : "Save " + type}

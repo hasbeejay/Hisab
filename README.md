@@ -6,7 +6,7 @@ Hisab tracks personal loans, payments on behalf of others, shared bills and repa
 
 ## Try the demo
 
-Open [Hisab-demo.html](./Hisab-demo.html) directly in a modern browser with session storage enabled. This standalone snapshot bundles cached React 18 and Lucide, uses browser form validation and includes no Supabase connection or authentication. It is separate from the Next build. Use fictional data only. The sample ledger starts with Rs. 28,500 receivable and Rs. 8,200 payable. Use settings to reset it. If your browser blocks storage for local files, use the Next demo below.
+Open [Hisab-demo.html](./Hisab-demo.html) directly in a modern browser with session storage enabled. This standalone snapshot bundles React and Lucide, uses browser form validation and includes no Supabase connection or authentication. It is separate from the Next build. Use fictional data only. The sample ledger starts with Rs. 28,500 receivable and Rs. 8,200 payable. Use settings to reset it. If your browser blocks storage for local files, use the Next demo below.
 
 The Next app also has an isolated /demo route that uses the normal editors with Zod validation. Demo changes use sessionStorage in the current tab. No sample data is written to Supabase.
 
@@ -14,7 +14,7 @@ The Next app also has an isolated /demo route that uses the normal editors with 
 
 Deploy the production Next build over HTTPS with Supabase configured. Share the site URL. The HTML preview is a layout demo only. The installable version is the deployed site.
 
-- Tap **Install Hisab** on the landing page, at the end of Overview or in Profile. The app uses the browser install prompt when available and shows manual steps otherwise.
+- Tap **Install Hisab** on the landing page, or in App settings. The app uses the browser install prompt when available and shows manual steps otherwise.
 - [iPhone instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) use Safari → Share → Add to Home Screen → Open as Web App → Add.
 - [Android instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) use Chrome → Menu → Add to Home screen → Install.
 - Launch from the icon. Sign in if prompted. Returning sessions start at Overview. The offline help page becomes available after the service worker installs online. Live balances, changes and notifications require a connection.
@@ -35,15 +35,15 @@ Visit http://localhost:3000 or http://localhost:3000/demo. The landing page and 
 
 ## Supabase
 
-1. Create a dedicated Supabase project with PostgreSQL 15 or newer. Apply both SQL files in supabase/migrations in timestamp order, once each via the SQL editor or link the project with the Supabase CLI and run supabase db push. The migration expects the standard public and auth schemas and authenticated and anon roles.
-2. Enable email/password authentication. Set the site URL to your application origin. Allow the exact /onboarding and /reset redirect URLs on localhost and the deployed origin. Check confirmation and recovery email delivery.
+1. Create a dedicated Supabase project with PostgreSQL 15 or newer. Apply all SQL files in supabase/migrations in timestamp order, once each via the SQL editor or link the project with the Supabase CLI and run supabase db push. The migration expects the standard public and auth schemas and authenticated and anon roles.
+2. Enable the password provider. Username-only signup uses a case-insensitive alias under accounts.hisab.invalid. This requires Confirm email to be off in a dedicated project. Do not treat these aliases as verified real email addresses. Email recovery remains available to legacy email accounts only. Set the site URL to your application origin. Allow the exact /onboarding and /reset redirect URLs on localhost and the deployed origin. Check confirmation and recovery email delivery.
 3. Copy the project URL into NEXT_PUBLIC_SUPABASE_URL and the publishable key into NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Restart Next after changing these values. Never provide a service-role key to this application.
-4. Register, follow the email confirmation if enabled, and complete your profile. Names, contact details and avatar HTTPS URLs are optional except for display names. Remote avatar hosts can receive browser requests.
+4. Choose a username and password and complete your profile. Upload a photo from Profile or when creating a contact. Images are center-cropped and re-encoded as 240px JPEG thumbnails stored in owner-only rows. Existing HTTPS avatars remain supported. Profile credentials are changed through Supabase Auth separately from the profile row.
 5. Add a person, enter a loan and open their ledger to preview a settlement. Use Expenses or Split bill to divide a bill. On mobile use Activity for Split bill or Profile for the bill list.
 
 ## Friends and notifications
 
-For an existing Hisab database, apply only the new 20270102000000_friends.sql migration before deploying the updated client. The standalone demo remains single-user.
+For an existing Hisab database, apply pending migrations in order through 20270104000000_settlement_details.sql. The standalone demo remains single-user.
 
 1. Register two accounts at /register in separate browser profiles. Complete onboarding using the same currency. Each account gets a random friend code.
 2. In People, open Friends & requests, copy your code and give it privately to your friend. They paste it in People and send a request. Accept from People or the bell. You can decline or cancel pending requests.
@@ -52,6 +52,18 @@ For an existing Hisab database, apply only the new 20270102000000_friends.sql mi
 5. The author edits or removes the original entry. Bill changes replace generated entries, so the recipient may see removal and addition notices. Repayments can originate on either account. Disconnect in People to archive both ledgers and stop future synchronization. Archiving a contact alone does not disconnect friends.
 
 The database trigger writes the matching entry and inbox record in the same transaction. The bell checks for new records every 12 seconds while visible and on focus. Notifications persist until read and remain in the inbox thereafter. No push, email or operating-system notifications are sent. For deployment, run tests/friends.sql on a disposable project and verify delivery with two browser sessions. Use two real accounts to verify live notification delivery.
+
+## Requests and settlements
+
+Open a friend’s ledger and tap the center card. You request sends a note without changing balances. You pay records a payment already sent outside Hisab. Enter a bank or payment method, an optional message and the amount. Use Settle to record money received. Connected accounts get a notification with a snapshot showing the two obligations, offset, net amount, payment and remainder. Open an incoming request to record a partial or full payment. Each confirmed payment creates one ledger entry per friend. An existing payment notification never needs to be recorded again.
+
+The standalone demo simulates receipts and an incoming request without sending anything. App settings holds theme and installation controls. The inbox is in-app only.
+
+## QR and transaction gestures
+
+Profile shows your friend QR. Choose Scan friend QR in People or Profile on an HTTPS origin, allow camera access, then review and send the request. The QR holds the private friend code only. Images are decoded locally. The demo displays a sample.
+
+Swipe left to archive a paid entry. Hisab records the lesser of its amount and the outstanding net in that direction. Already settled items and repayments are only archived. The original and any generated repayment remain in the ledger and appear in Archive. Swipe right to confirm deletion of an entry you created. Removing a shared bill affects all of its entries. The row menu provides both actions without swiping.
 
 ## Architecture and behavior
 
@@ -77,6 +89,8 @@ The domain tests use Node's built-in TypeScript stripping and run without npm de
 ```sh
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration.sql
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/friends.sql
+psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/archive.sql
+psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/settlements.sql
 ```
 
 The SQL script creates temporary test users inside a rolled-back transaction, switches JWT subjects, and checks persistence, audit history, dashboard totals, invalid split rollback and owner isolation. Never run test fixtures on production.
@@ -87,6 +101,6 @@ Before release, verify two separate accounts, email confirmation and recovery, l
 
 Import the project root into Vercel using the Next.js preset. Set the two public variables for each environment before building, apply migrations to the corresponding database and configure exact auth redirects. Use HTTPS. Keep preview data separate from production.
 
-Both SQL suites passed on PostgreSQL 18 with a minimal local Auth schema. Live account registration, email delivery and cross-device synchronization still require verification.
+The SQL suites passed on PostgreSQL 18 with a minimal local Auth schema. Live account registration, email delivery and cross-device synchronization still require verification.
 
 Future milestones include consistent paged snapshots for large ledgers, optimistic concurrency checks, groups, trip scoping and real-time updates. Later work can add attachments, statement exports, reminders, receipt and note import, debt simplification and currency-specific summaries. 

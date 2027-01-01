@@ -2,10 +2,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { Copy, UserRoundPlus } from "lucide-react";
 import { db, type Data } from "../lib/data";
-import { labels, decimal } from "../lib/ledger";
+
 import { Button } from "./ui/button";
 
-export function Friends({ d }: { d: Data }) {
+export function Friends({
+  d,
+  refresh,
+  scanned,
+}: {
+  d: Data;
+  refresh: () => Promise<void>;
+  scanned: string;
+}) {
   const [busy, lock] = useState(false),
     [message, set] = useState("");
   const profile = d.profile!,
@@ -17,7 +25,8 @@ export function Friends({ d }: { d: Data }) {
     try {
       const { error } = await db!.rpc("friend_action", { operation, target });
       if (error) throw Error(error.message);
-      location.reload();
+      await refresh();
+      lock(false);
     } catch (e) {
       set((e as Error).message);
       lock(false);
@@ -64,6 +73,8 @@ export function Friends({ d }: { d: Data }) {
         <input
           required
           aria-label="Friend code"
+          key={scanned}
+          defaultValue={scanned}
           name="code"
           placeholder="Paste friend code"
           autoComplete="off"
@@ -114,66 +125,6 @@ export function Friends({ d }: { d: Data }) {
           </div>
         );
       })}
-    </section>
-  );
-}
-
-export function Inbox({ d }: { d: Data }) {
-  const [error, set] = useState("");
-  const items = [...(d.notifications ?? [])].sort((a, b) =>
-    b.created_at.localeCompare(a.created_at),
-  );
-  return (
-    <section className="panel social">
-      <div className="heading">
-        <h2>Inbox</h2>
-        {items.some((n) => !n.seen) && (
-          <Button
-            variant="ghost"
-            onClick={async () => {
-              const { error } = await db!
-                .from("notifications")
-                .update({ seen: true })
-                .eq("seen", false)
-                .lte("created_at", items[0].created_at);
-              if (error) set(error.message);
-              else location.reload();
-            }}
-          >
-            Mark all read
-          </Button>
-        )}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {!items.length && (
-        <p>Friend requests and shared ledger updates will appear here.</p>
-      )}
-      {items.map((n) => (
-        <Link
-          key={n.id}
-          className="row"
-          href={n.contact_id ? "/people/" + n.contact_id : "/people"}
-        >
-          <div className="grow">
-            {!n.seen && <span className="green">● </span>}
-            {n.actor_name} {n.event}
-            {n.kind && <> · {labels[n.kind]}</>}
-            <small>{new Date(n.created_at).toLocaleString()}</small>
-          </div>
-          {n.amount !== null && (
-            <strong className={(n.delta ?? 0) > 0 ? "green" : "red"}>
-              {n.currency} {decimal(n.amount)}
-              <small>
-                {n.event === "removed"
-                  ? "Removed"
-                  : (n.delta ?? 0) > 0
-                    ? "Adds to balance"
-                    : "Subtracts from balance"}
-              </small>
-            </strong>
-          )}
-        </Link>
-      ))}
     </section>
   );
 }

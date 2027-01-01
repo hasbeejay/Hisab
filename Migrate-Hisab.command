@@ -18,18 +18,21 @@ do $$
 begin
  if to_regclass('auth.users') is null then raise exception 'Supabase Auth missing'; end if;
  if exists(select from pg_class where relnamespace='public'::regnamespace
-   and relname in ('profiles','contacts','categories','expenses','expense_participants','transactions','transaction_audit_logs','friendships','notifications','contact_balances','dashboard'))
+   and relname in ('profiles','contacts','categories','expenses','expense_participants','transactions','transaction_audit_logs','friendships','notifications','paid_entries','contact_balances','dashboard'))
  then raise exception 'Existing objects found. Review the schema before migrating.'; end if;
 end $$;
 \i supabase/migrations/20270101000000_hisab.sql
 \i supabase/migrations/20270102000000_friends.sql
+\i supabase/migrations/20270103000000_paid_archive.sql
+\i supabase/migrations/20270104000000_settlement_details.sql
 do $$
 begin
  if (select count(*) from pg_class where relnamespace='public'::regnamespace and relrowsecurity
-   and relname in ('profiles','contacts','categories','expenses','expense_participants','transactions','transaction_audit_logs','friendships','notifications')) <> 9
+   and relname in ('profiles','contacts','categories','expenses','expense_participants','transactions','transaction_audit_logs','friendships','notifications','paid_entries')) <> 10
+ or to_regprocedure('public.ledger_action(uuid,uuid,text,bigint,bigint,text,text,date)') is null
  or to_regprocedure('public.friend_action(text,uuid)') is null
  or to_regprocedure('public.write_expense(text,jsonb,jsonb)') is null
  then raise exception 'Hisab verification failed'; end if;
 end $$;
 SQL
-echo "Both migrations committed. Set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local."
+echo "All migrations committed. Set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local."

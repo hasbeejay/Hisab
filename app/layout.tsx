@@ -1,10 +1,11 @@
+import { Router } from "../components/router";
 import "./global.css";
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#087657",
+  themeColor: "#312c51",
 };
 export const metadata = {
   title: "Hisab • Every rupee accounted for.",
@@ -17,7 +18,10 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Router />
+        {children}
+      </body>
     </html>
   );
 }

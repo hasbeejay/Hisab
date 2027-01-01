@@ -1,3 +1,4 @@
+import { loginIdentifier } from "../lib/identity";
 import Link from "next/link";
 import { Install } from "./install";
 import { useState } from "react";
@@ -75,9 +76,17 @@ export function Auth({ page }: { page: string }) {
                       "Configure Supabase to sign in. You can explore the demo from the home page.",
                     );
                   const f = new FormData(e.currentTarget),
-                    email = String(f.get("email")),
+                    email =
+                      page === "recover"
+                        ? z.email().parse(f.get("email"))
+                        : page === "reset"
+                          ? ""
+                          : loginIdentifier(
+                              String(f.get("username")),
+                              page === "register",
+                            ),
                     password = String(f.get("password"));
-                  if (page !== "reset") z.email().parse(email);
+
                   const auth = db.auth;
                   const result =
                     page === "recover"
@@ -97,12 +106,15 @@ export function Auth({ page }: { page: string }) {
                             })
                           : await auth.signInWithPassword({ email, password });
                   if (result.error) throw Error(result.error.message);
-                  if (
-                    page === "recover" ||
-                    (page === "register" &&
-                      !(await auth.getSession()).data.session)
-                  )
+                  if (page === "recover")
                     set("Check your email for a link to continue.");
+                  else if (
+                    page === "register" &&
+                    !(await auth.getSession()).data.session
+                  )
+                    set(
+                      "Username signup needs email confirmation turned off in Supabase. Contact the app owner.",
+                    );
                   else location.replace("/overview");
                 } catch (err) {
                   set((err as Error).message);
@@ -111,7 +123,32 @@ export function Auth({ page }: { page: string }) {
                 }
               }}
             >
-              {page !== "reset" && (
+              {(page === "login" || page === "register") && (
+                <label>
+                  Username
+                  <input
+                    required
+                    name="username"
+                    disabled={!db}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    autoCorrect="off"
+                    placeholder={
+                      page === "login"
+                        ? "Username or existing email"
+                        : "Choose your username"
+                    }
+                  />
+                  {page === "register" && (
+                    <small>
+                      3–30 letters, digits or underscores. Save your password.
+                      Username-only accounts cannot reset it by email.
+                    </small>
+                  )}
+                </label>
+              )}
+              {page === "recover" && (
                 <label>
                   Email
                   <input
@@ -149,7 +186,7 @@ export function Auth({ page }: { page: string }) {
             </form>
             {page === "login" ? (
               <>
-                <Link href="/recover">Forgot password?</Link> ·{" "}
+                <Link href="/recover">Recover an email account</Link> ·{" "}
                 <Link href="/register">Create account</Link>
               </>
             ) : (

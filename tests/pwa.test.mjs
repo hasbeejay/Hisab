@@ -45,7 +45,7 @@ test("offline navigation uses only public assets and ignores API calls", async (
     self,
     caches: {
       open: async () => cache,
-      keys: async () => ["other", "hisab-v1", "hisab-v2"],
+      keys: async () => ["other", "hisab-v1", "hisab-v2", "hisab-v3"],
       delete: async (key) => removed.push(key),
     },
     fetch: async () => {
@@ -55,7 +55,7 @@ test("offline navigation uses only public assets and ignores API calls", async (
   });
   for (const name of ["install", "activate"])
     await new Promise((resolve) => events[name]({ waitUntil: resolve }));
-  assert.deepEqual(removed, ["hisab-v1"]);
+  assert.deepEqual(removed, ["hisab-v1", "hisab-v2"]);
   assert.deepEqual([...stored.keys()].sort(), [
     "/icon-192.png",
     "/icon-512.png",

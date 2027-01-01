@@ -9,6 +9,8 @@ export const labels = {
 };
 export type Kind = keyof typeof labels;
 export type Entry = {
+  bank?: string | null;
+  archived?: boolean;
   origin?: string | null;
   id: string;
   contact_id: string;
@@ -62,7 +64,10 @@ export function add(a: number, b: number) {
 export function ledger(entries: Entry[]) {
   // Keep each side before offsetting. The stored ledger uses the owner's
   // receivable sign, while the friend screen shows the amount to send.
-  const sides = new Map<string,{youOwe:number;theyOwe:number;toSend:number}>();
+  const sides = new Map<
+    string,
+    { youOwe: number; theyOwe: number; toSend: number }
+  >();
   const balances = new Map<string, number>(),
     running = new Map<string, number>();
   const rows = [...entries].sort(
@@ -73,18 +78,23 @@ export function ledger(entries: Entry[]) {
   );
   for (const e of rows) {
     const n = add(balances.get(e.contact_id) ?? 0, signed(e));
-    const previous=sides.get(e.contact_id)
-    let youOwe=previous?.youOwe??0, theyOwe=previous?.theyOwe??0
-    if(e.kind==="received") theyOwe=add(theyOwe,-e.amount)
-    else if(e.kind==="repaid") youOwe=add(youOwe,-e.amount)
-    else if(signed(e)>0) theyOwe=add(theyOwe,e.amount)
-    else youOwe=add(youOwe,e.amount)
+    const previous = sides.get(e.contact_id);
+    let youOwe = previous?.youOwe ?? 0,
+      theyOwe = previous?.theyOwe ?? 0;
+    if (e.kind === "received") theyOwe = add(theyOwe, -e.amount);
+    else if (e.kind === "repaid") youOwe = add(youOwe, -e.amount);
+    else if (signed(e) > 0) theyOwe = add(theyOwe, e.amount);
+    else youOwe = add(youOwe, e.amount);
     // An overpayment becomes credit. A full repayment clears both sides.
-    if(youOwe<0 || theyOwe<0 || (!n && (e.kind==="received"||e.kind==="repaid"))){
-      youOwe=Math.max(0,-n)
-      theyOwe=Math.max(0,n)
+    if (
+      youOwe < 0 ||
+      theyOwe < 0 ||
+      (!n && (e.kind === "received" || e.kind === "repaid"))
+    ) {
+      youOwe = Math.max(0, -n);
+      theyOwe = Math.max(0, n);
     }
-    sides.set(e.contact_id,{youOwe,theyOwe,toSend:youOwe-theyOwe})
+    sides.set(e.contact_id, { youOwe, theyOwe, toSend: youOwe - theyOwe });
     balances.set(e.contact_id, n);
     running.set(e.id, n);
   }
@@ -141,4 +151,9 @@ export function settle(balance: number, amount: number) {
     kind: balance > 0 ? ("received" as const) : ("repaid" as const),
     after: balance - Math.sign(balance) * amount,
   };
+}
+
+export function amountToPay(e: Entry, balance: number) {
+  if (e.kind === "received" || e.kind === "repaid") return 0;
+  return Math.min(e.amount, Math.max(0, Math.sign(signed(e)) * balance));
 }
