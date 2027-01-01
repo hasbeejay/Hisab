@@ -26,12 +26,12 @@ Before rollout check the installed app on Android and iOS at small and large tex
 Use Node 24 and npm. From the project root run
 
 ```sh
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev
 ```
 
-Visit http://localhost:3000 or http://localhost:3000/demo. The landing page and demo can run with blank environment values. The first connected install must resolve stable npm tags for Next, React, React DOM, eslint-config-next and the listed package ranges. Check compatibility with npm ls, commit the generated package-lock.json after verification, then use npm ci for deployments. No dependency lock was generated in the offline workspace.
+Visit http://localhost:3000 or http://localhost:3000/demo. The landing page and demo can run with blank environment values. Use the checked-in package lock for reproducible installs.
 
 ## Supabase
 
@@ -51,7 +51,7 @@ For an existing Hisab database, apply only the new 20270102000000_friends.sql mi
 4. For example, pay a Rs. 2,400 dinner bill split equally with one connected friend. They see their Rs. 1,200 share in the inbox and ledger. A friend sees the date, category, amount and description on their own entry. Other participants and private contact fields stay private. If another person paid, only your share with the payer is recorded. No entries are created between third parties.
 5. The author edits or removes the original entry. Bill changes replace generated entries, so the recipient may see removal and addition notices. Repayments can originate on either account. Disconnect in People to archive both ledgers and stop future synchronization. Archiving a contact alone does not disconnect friends.
 
-The database trigger writes the matching entry and inbox record in the same transaction. The bell checks for new records every 12 seconds while visible and on focus. Notifications persist until read and remain in the inbox thereafter. No push, email or operating-system notifications are sent. For deployment, run tests/friends.sql on a disposable project and verify delivery with two browser sessions. The friend migration and live notification path have not been executed in this workspace.
+The database trigger writes the matching entry and inbox record in the same transaction. The bell checks for new records every 12 seconds while visible and on focus. Notifications persist until read and remain in the inbox thereafter. No push, email or operating-system notifications are sent. For deployment, run tests/friends.sql on a disposable project and verify delivery with two browser sessions. Use two real accounts to verify live notification delivery.
 
 ## Architecture and behavior
 
@@ -87,6 +87,6 @@ Before release, verify two separate accounts, email confirmation and recovery, l
 
 Import the project root into Vercel using the Next.js preset. Set the two public variables for each environment before building, apply migrations to the corresponding database and configure exact auth redirects. Use HTTPS. Keep preview data separate from production.
 
-This implementation has passed the local domain suite and a limited render and demo-storage smoke check with temporary dependency substitutes. Registry DNS failure prevented installing the requested stack. Full framework type checking, lint, production build, browser verification, SQL execution and live authentication remain release gates.
+Both SQL suites passed on PostgreSQL 18 with a minimal local Auth schema. Live account registration, email delivery and cross-device synchronization still require verification.
 
 Future milestones include consistent paged snapshots for large ledgers, optimistic concurrency checks, groups, trip scoping and real-time updates. Later work can add attachments, statement exports, reminders, receipt and note import, debt simplification and currency-specific summaries. 

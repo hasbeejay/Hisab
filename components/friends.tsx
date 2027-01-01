@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState } from "react";
 import { Copy, UserRoundPlus } from "lucide-react";
 import { db, type Data } from "../lib/data";
@@ -81,7 +82,7 @@ export function Friends({ d }: { d: Data }) {
         return (
           <div className="row" key={f.id}>
             <div className="grow">
-              {c ? <a href={"/people/" + c.id}>{c.name}</a> : name}
+              {c ? <Link href={"/people/" + c.id}>{c.name}</Link> : name}
               <small>
                 {f.accepted
                   ? "Connected"
@@ -148,7 +149,7 @@ export function Inbox({ d }: { d: Data }) {
         <p>Friend requests and shared ledger updates will appear here.</p>
       )}
       {items.map((n) => (
-        <a
+        <Link
           key={n.id}
           className="row"
           href={n.contact_id ? "/people/" + n.contact_id : "/people"}
@@ -171,7 +172,7 @@ export function Inbox({ d }: { d: Data }) {
               </small>
             </strong>
           )}
-        </a>
+        </Link>
       ))}
     </section>
   );

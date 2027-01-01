@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Install } from "./install";
 import { useState } from "react";
 import { ArrowRight, ChartNoAxesColumn } from "lucide-react";
@@ -26,9 +27,9 @@ export function Auth({ page }: { page: string }) {
   return (
     <main className="auth">
       <section>
-        <a href="/">
+        <Link href="/">
           <Brand />
-        </a>
+        </Link>
         {!page ? (
           <>
             <h1>
@@ -40,20 +41,28 @@ export function Auth({ page }: { page: string }) {
               Keep track of loans, split bills with friends and see who owes
               whom.
             </p>
-            <a className="primary" href="/register">
-              Get started <ArrowRight />
-            </a>{" "}
-            <a className="outline-btn" href="/login">
-              Sign in
-            </a>
+            <Link className="primary" href="/register">
+              Create account <ArrowRight />
+            </Link>{" "}
+            <Link className="outline-btn" href="/login">
+              Log in
+            </Link>
             <p>
-              <a href="/demo">Explore the interactive demo →</a>
+              <Link href="/demo">Explore the interactive demo →</Link>
             </p>
-            <Install compact />
+            {db && <Install compact />}
           </>
         ) : (
           <>
             <h1>{title[page]}</h1>
+            {!db && (
+              <div className="account-preview">
+                <p>
+                  Preview only. Account access requires a Supabase connection.
+                </p>
+                <Link href="/demo">Explore the demo instead →</Link>
+              </div>
+            )}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -106,6 +115,7 @@ export function Auth({ page }: { page: string }) {
                 <label>
                   Email
                   <input
+                    disabled={!db}
                     required
                     name="email"
                     type="email"
@@ -117,6 +127,7 @@ export function Auth({ page }: { page: string }) {
                 <label>
                   Password
                   <input
+                    disabled={!db}
                     required
                     minLength={page === "login" ? 1 : 8}
                     name="password"
@@ -127,9 +138,9 @@ export function Auth({ page }: { page: string }) {
                   />
                 </label>
               )}
-              <Button disabled={busy}>
+              <Button disabled={busy || !db}>
                 {page === "login"
-                  ? "Sign in"
+                  ? "Log in"
                   : page === "recover"
                     ? "Send recovery link"
                     : title[page]}
@@ -138,11 +149,11 @@ export function Auth({ page }: { page: string }) {
             </form>
             {page === "login" ? (
               <>
-                <a href="/recover">Forgot password?</a> ·{" "}
-                <a href="/register">Register</a>
+                <Link href="/recover">Forgot password?</Link> ·{" "}
+                <Link href="/register">Create account</Link>
               </>
             ) : (
-              <a href="/login">Back to sign in</a>
+              <Link href="/login">Back to log in</Link>
             )}
           </>
         )}

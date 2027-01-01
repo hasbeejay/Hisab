@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
     <main className="auth">
@@ -11,7 +12,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         <button className="primary" onClick={reset}>
           Retry
         </button>{" "}
-        <a href="/">Return home</a>
+        <Link href="/">Return home</Link>
       </section>
     </main>
   );

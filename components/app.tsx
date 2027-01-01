@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Install } from "./install";
 import { Friends, Inbox } from "./friends";
 import { Bell } from "lucide-react";
@@ -18,7 +19,7 @@ import {
   Eye,
   EyeOff,
   Search,
-  Wallet,
+
   Utensils,
   Car,
   ShoppingBag,
@@ -38,7 +39,7 @@ import { Button } from "./ui/button";
 import { Editor, type Mode } from "./editor";
 import { db, read, save, type Data, type Contact } from "../lib/data";
 import {
-  add,
+
   categories,
   decimal,
   labels,
@@ -178,7 +179,7 @@ export default function App(props: Props) {
         <section>
           <Brand />
           <p role="alert">{error}</p>
-          <a href="/">Return home</a>
+          <Link href="/">Return home</Link>
         </section>
       </main>
     );
@@ -221,9 +222,9 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
     settings = page === "settings" || page === "profile";
   const byId = new Map(d.contacts.map((c) => [c.id, c])),
     contact = people && id ? byId.get(id) : undefined;
-  const { due, owe, balances, running, rows } = ledger(d.transactions);
+  const { due, owe, sides, balances, running, rows } = ledger(d.transactions);
   const balance = (c: Contact) => balances.get(c.id) ?? 0,
-    n = contact ? balance(contact) : due - owe;
+    n = contact ? balance(contact) : 0;
   const money = (v: number) => {
     const [a, b] = decimal(v).split(".");
     return (
@@ -250,10 +251,7 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
         a.name.localeCompare(b.name),
     );
   const entries = rows.filter((e) => !contact || e.contact_id === id);
-  const total = (kind: string) =>
-    entries
-      .filter((e) => e.kind === kind)
-      .reduce((a, e) => add(a, e.amount), 0);
+  const {youOwe,theyOwe,toSend}=sides.get(contact?.id??"")??{youOwe:0,theyOwe:0,toSend:0}
   const transactions = entries.filter(
     (e) =>
       (!filter || filter === e.kind) &&
@@ -279,12 +277,12 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
       <main className="auth">
         <section>
           <h1>Contact unavailable</h1>
-          <a href={base + "people"}>Return to people</a>
+          <Link href={base + "people"}>Return to people</Link>
         </section>
       </main>
     );
   const nav = navigation.map(([slug, title, Icon], i) => (
-    <a
+    <Link
       key={slug}
       href={base + slug}
       aria-current={page === slug || (settings && i === 4) ? "page" : undefined}
@@ -292,7 +290,7 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
       <Icon size={18} />
       <span>{title}</span>
       <b>{["Home", "People", "Activity", "Expenses", "Profile"][i]}</b>
-    </a>
+    </Link>
   ));
   const date = (s: string) =>
     new Date(s + "T12:00:00").toLocaleDateString("en-GB", {
@@ -329,9 +327,9 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
               : "All contacts"}
         </h2>
         {home ? (
-          <a href={base + "people"}>
+          <Link href={base + "people"}>
             View all <ArrowRight />
-          </a>
+          </Link>
         ) : (
           <small>{list.length} people</small>
         )}
@@ -344,7 +342,7 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
         </div>
       )}
       {list.slice(0, home ? 5 : undefined).map((c) => (
-        <a className="row" href={base + "people/" + c.id} key={c.id}>
+        <Link className="row" href={base + "people/" + c.id} key={c.id}>
           <Avatar user={c} />
           <div className="grow">
             {c.name}
@@ -353,9 +351,9 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
               {status(balance(c))}
             </small>
           </div>
-          <strong className={sign(balance(c))}>{money(balance(c))}</strong>
+          <strong className={sign(balance(c))}>{hidden?"••••":money(balance(c))}</strong>
           <ChevronRight size={16} />
-        </a>
+        </Link>
       ))}
     </section>
   );
@@ -364,9 +362,9 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
       <div className="heading">
         <h2>{home ? "Recent transactions" : "Transactions"}</h2>
         {home ? (
-          <a href={base + "transactions"}>
+          <Link href={base + "transactions"}>
             View all <ArrowRight />
-          </a>
+          </Link>
         ) : (
           <small>{transactions.length} entries</small>
         )}
@@ -404,14 +402,14 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
               )
             }
           >
-            <i className="category">
-              <Icon size={19} />
+            <i className={contact?"category "+(v>0?"up":"down"):"category"}>
+              {contact?(v>0?<ArrowUpRight size={20}/>:<ArrowDownLeft size={20}/>):<Icon size={19} />}
             </i>
             <div className="grow">
               {e.description || labels[e.kind]}
               <small>
                 {!contact && byId.get(e.contact_id)?.name + " · "}
-                {labels[e.kind]}
+                {e.kind==="share"?(v>0?"Shared bill · You paid":"Shared bill · They paid"):labels[e.kind]}
                 {e.origin
                   ? " · From friend"
                   : byId.get(e.contact_id)?.linked_user_id
@@ -422,14 +420,10 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
             </div>
             <small className="date">{date(e.day)}</small>
             <div className="right">
-              <strong className={sign(v)}>
-                {v > 0 ? "+" : "−"}
-                {money(v)}
-              </strong>
+              <strong className={sign(v)}>{hidden?"••••":money(v)}</strong>
               {contact && (
-                <small>
-                  Balance {running.get(e.id)! < 0 ? "−" : ""}
-                  {money(running.get(e.id)!)}
+                <small className={sign(running.get(e.id)!)}>
+                  {status(running.get(e.id)!)} {hidden?"••••":money(running.get(e.id)!)}
                 </small>
               )}
             </div>
@@ -439,14 +433,14 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
     </section>
   );
   const metric = (positive: boolean, value: number, title: string) => (
-    <section className="metric">
+    <section className={positive?"metric incoming":"metric outgoing"}>
       <div>
         <i className={positive ? "up" : "down"}>
           {positive ? <ArrowDownLeft /> : <ArrowUpRight />}
         </i>
         {title}
       </div>
-      <strong className={positive ? "green" : "red"}>
+      <strong className={positive?"green":"red"}>
         {hidden ? "••••" : money(value)}
       </strong>
       {!contact && (
@@ -461,75 +455,35 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
     </section>
   );
   const summary = (
-    <div className="summary">
-      <section className="net">
-        <svg
-          viewBox="0 0 400 200"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {Array.from({ length: 28 }, (_, i) => (
-            <path
-              key={i}
-              d={`M ${70 + i * 5} 220 Q 245 ${105 + i * 4} 311 ${139 - i * 3} T 430 ${-30 + i * 2}`}
-              stroke="#76f6bc"
-              strokeOpacity=".26"
-              fill="none"
-            />
-          ))}
-        </svg>
-        <div>
-          <Wallet size={19} />
-          {contact ? status(n) : "Net balance"}
-          <button
-            aria-label="Toggle balance visibility"
-            onClick={() => hide(!hidden)}
-          >
-            {hidden ? <EyeOff /> : <Eye />}
-          </button>
-        </div>
-        <strong>{hidden ? "••••" : (n < 0 ? "−" : "") + money(n)}</strong>
-        <small>
-          {contact ? (
-            contact.name
-          ) : (
-            <>
-              <UsersRound size={16} />
-              {active.length} active contacts
-            </>
-          )}
-        </small>
-      </section>
-      {metric(
-        true,
-        contact ? total("lent") : due,
-        contact ? "Total lent" : "You are owed",
-      )}
-      {metric(
-        false,
-        contact ? total("borrowed") : owe,
-        contact ? "Total borrowed" : "You owe",
-      )}
+    <div className={contact?"summary bilateral":"summary overview-cards"}>
+      {metric(false,contact?youOwe:owe,"You owe")}
+      {contact&&<section className="difference">
+        <div><Scale size={18}/>{toSend>0?"You pay":toSend<0?"You request":"Settled"}</div>
+        <strong className={sign(n)}>{hidden?"••••":money(toSend)}</strong>
+        <small>{toSend?"To settle":"All clear"}</small>
+      </section>}
+      {metric(true,contact?theyOwe:due,contact?"They owe":"Owed to you")}
     </div>
   );
   return (
     <div data-theme={theme} className={"shell page-" + page}>
       <header>
         <div className="wrap">
-          <a href={base + "overview"}>
+          <Link href={base + "overview"}>
             <Brand />
-          </a>
+          </Link>
           <nav>{nav}</nav>
           <div className="tools">
+          {(home||contact)&&<button aria-label={hidden?"Show amounts":"Hide amounts"} aria-pressed={hidden} onClick={()=>hide(!hidden)}>{hidden?<EyeOff/>:<Eye/>}</button>}
             {!demo && (
-              <a
+              <Link
                 className="bell"
                 aria-label={unread + " unread notifications"}
                 href="/notifications"
               >
                 <Bell />
                 {unread > 0 && <b>{unread}</b>}
-              </a>
+              </Link>
             )}
             <button
               aria-label="Change theme"
@@ -550,25 +504,27 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
             >
               {theme === "light" ? <Moon /> : <Sun />}
             </button>
-            <a href={base + "profile"} aria-label="Profile">
+            <Link href={base + "profile"} aria-label="Profile">
               <Avatar user={profile} />
-            </a>
+            </Link>
           </div>
         </div>
       </header>
       <main className="wrap">
         {demo && (
           <div className="demo">
-            Demo ledger · Stored in this tab <a href="/">Exit demo</a>
+            Demo ledger <Link href="/register">Create account</Link>
+            <Link href="/login">Log in</Link>
           </div>
         )}
         {contact && (
-          <a href={base + "people"}>
+          <Link className="back-link" href={base + "people"}>
             <ArrowLeft size={16} /> People
-          </a>
+          </Link>
         )}
-        <div className="heading intro">
-          <div>
+        <div className={"heading intro"+(contact?" personal":"")}>
+          <div className="intro-title">
+          {contact&&<Avatar user={contact}/>}<div>
             <h1>
               {contact?.name ??
                 (page === "notifications" ? "Notifications" : null) ??
@@ -583,9 +539,10 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
               {home
                 ? "Welcome back, " +
                   profile.name.split(" ")[0] +
-                  ". Here’s your balance summary."
+                  ". " + active.length + (active.length===1?" active contact":" active contacts")
                 : contact
                   ? [
+                      contact.linked_user_id?"Shared ledger":null,
                       contact.phone,
                       contact.email,
                       contact.notes,
@@ -601,7 +558,7 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
                         ? "Your personal contact ledgers."
                         : ""}
             </p>
-          </div>
+          </div></div>
           <div className="actions">
             {home && active.length > 0 && (
               <>
@@ -646,12 +603,7 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
             <Friends d={d} />
           </details>
         )}
-        {contact?.linked_user_id && (
-          <p>
-            Connected friend · New entries and descriptions are shared with both
-            accounts.
-          </p>
-        )}
+
         {(people || activity) && (
           <div className="filters">
             <label>
@@ -748,10 +700,10 @@ function Workspace({ d, page, id, demo }: Props & { d: Data }) {
               </Button>
             </div>
             {!demo && <Install />}
-            <a className="row" href={base + "expenses"}>
+            <Link className="row" href={base + "expenses"}>
               <ReceiptText />
               Shared expenses
-            </a>
+            </Link>
             <button
               className="row"
               onClick={async () => {

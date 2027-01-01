@@ -7,5 +7,5 @@ export default async function Page({
   const path = (await params).path ?? [];
   const demo = path[0] === "demo";
   const [page, id] = demo ? path.slice(1) : path;
-  return <App demo={demo} page={page ?? (demo ? "overview" : "")} id={id} />;
+  return <App key={path.join("/")} demo={demo} page={page ?? (demo ? "overview" : "")} id={id} />;
 }

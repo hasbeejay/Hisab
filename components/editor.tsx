@@ -88,7 +88,8 @@ export function Editor({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  let preview = "",
+  let previewTone = "",
+    preview = "",
     allocations: ReturnType<typeof split> = [];
   function calculate() {
     return split(
@@ -102,6 +103,7 @@ export function Editor({
     if (amount && expense) allocations = calculate();
     if (settlement && amount) {
       const n = settle(balance, minor(amount)).after;
+      previewTone = n > 0 ? "green" : n < 0 ? "red" : "";
       preview = n
         ? (n > 0 ? "They will owe you " : "You will owe ") + money(Math.abs(n))
         : "Fully settled";
@@ -362,7 +364,9 @@ export function Editor({
               {settlement && (
                 <p>
                   {people.find((c) => c.id === person)?.name} · Outstanding{" "}
-                  {money(Math.abs(balance))}
+                  <strong className={balance > 0 ? "green" : "red"}>
+                    {money(Math.abs(balance))}
+                  </strong>
                 </p>
               )}
               <label>
@@ -455,7 +459,10 @@ export function Editor({
                   {allocations
                     .filter((x) => x.change)
                     .map((x) => (
-                      <small key={x.id}>
+                      <small
+                        key={x.id}
+                        className={x.change > 0 ? "green" : "red"}
+                      >
                         {people.find((c) => c.id === x.id)?.name} ·{" "}
                         {x.change > 0 ? "Owes you" : "You owe"}{" "}
                         {money(Math.abs(x.change))}
@@ -463,7 +470,11 @@ export function Editor({
                     ))}
                 </>
               )}
-              {preview && <strong role="status">{preview}</strong>}
+              {preview && (
+                <strong className={previewTone} role="status">
+                  {preview}
+                </strong>
+              )}
               <div className="pair">
                 <label>
                   Date

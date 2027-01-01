@@ -41,3 +41,13 @@ test("settlement", () => {
   assert.equal(settle(50, 50).after, 0);
   assert.throws(() => settle(10, 11));
 });
+test("friend sides include splits and repayments without netting unrelated people",()=>{
+ const entries = ["borrowed","paid","share","repaid","received","lent"].map((kind,i)=>({kind,day:"2027-01-01",created_at:String(i),id:String(i),contact_id:i===5?"other":"friend",direction:-1, amount:[500,300,100,50,70,900][i]}))
+ const result=ledger(entries)
+ assert.deepEqual(result.sides.get("friend"),{youOwe:550,theyOwe:230,toSend:320})
+ assert.equal(result.sides.get("other").toSend,-900)
+ assert.equal(result.owe,320)
+ assert.equal(result.due,900)
+ const cleared=ledger([...entries,{...entries[3],id:"6",created_at:"6",amount:320}])
+ assert.deepEqual(cleared.sides.get("friend"),{youOwe:0,theyOwe:0,toSend:0})
+})
