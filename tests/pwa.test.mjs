@@ -92,7 +92,12 @@ function worker({ online = false } = {}) {
   function request(url, mode = "navigate", method = "GET") {
     let response;
     events.fetch({
-      request: { url: new URL(url, origin).href, mode, method, headers: { get() {} } },
+      request: {
+        url: new URL(url, origin).href,
+        mode,
+        method,
+        headers: { get() {} },
+      },
       respondWith: (value) => (response = value),
     });
     return response;
@@ -179,10 +184,7 @@ test("visited pages and static assets stay available offline", async () => {
   // An unvisited route falls back to the cached saved ledger page.
   const other = await w.request("/people/anyone");
   assert.equal(other.body, "live:/overview");
-  const offlineScript = await w.request(
-    "/_next/static/chunks/app.js",
-    "cors",
-  );
+  const offlineScript = await w.request("/_next/static/chunks/app.js", "cors");
   assert.equal(offlineScript.body, "live:/_next/static/chunks/app.js");
   // Only the two offline navigations attempted the network; the static chunk
   // and the saved ledger page were served entirely from cache.
@@ -230,6 +232,18 @@ test("push notifications render and open the inbox", async () => {
       text: () => "Fallback message",
     },
   });
-  assert.equal(w.shown[1].title, "Hisab");
+  assert.equal(w.shown[1].title, "Splitly");
   assert.equal(w.shown[1].options.body, "Fallback message");
+});
+
+test("private routes and recovery tokens never become cache keys", async () => {
+  const w = worker({ online: true });
+  await w.request("/reset?code=sensitive");
+  assert.equal(w.cached.size, 0);
+  await w.request("/people/secret");
+  assert.equal(w.cached.size, 0);
+  await w.fire("notificationclick", {
+    notification: { close() {}, data: { url: "https://example.org/" } },
+  });
+  assert.deepEqual(w.navigated, [origin + "/notifications"]);
 });

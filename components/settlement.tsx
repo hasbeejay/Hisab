@@ -40,7 +40,6 @@ export function Settlement({
   sides,
   request,
   requested,
-  demo,
   money,
   close,
   done,
@@ -49,7 +48,7 @@ export function Settlement({
   sides: Sides;
   request: boolean;
   requested?: number;
-  demo: boolean;
+
   money: Money;
   close: () => void;
   done: (message: string) => void;
@@ -73,7 +72,7 @@ export function Settlement({
   try {
     remaining = settle(net, minor(amount)).after;
   } catch {}
-  const connected = !!person.linked_user_id || demo;
+  const connected = !!person.linked_user_id;
   const title = request
     ? "Request money"
     : paying
@@ -100,8 +99,7 @@ export function Settlement({
         </Button>
       </div>
       <p>
-        {person.name} ·{" "}
-        {demo ? "Demo only" : connected ? "Shared ledger" : "Private ledger"}
+        {person.name} · {connected ? "Shared ledger" : "Private ledger"}
       </p>
       <Breakdown s={sides} money={money} />
       <form
@@ -111,7 +109,7 @@ export function Settlement({
           lock(true);
           try {
             const now = new Date();
-            await sendLedgerAction(demo, {
+            await sendLedgerAction({
               action_id: id,
               person: person.id,
               operation: request ? "request" : paying ? "repaid" : "received",
@@ -124,13 +122,11 @@ export function Settlement({
                 .slice(0, 10),
             });
             done(
-              demo
-                ? "Saved in demo"
-                : request
-                  ? "Request sent"
-                  : connected
-                    ? "Payment recorded and friend notified"
-                    : "Repayment recorded",
+              request
+                ? "Request sent"
+                : connected
+                  ? "Payment recorded and friend notified"
+                  : "Repayment recorded",
             );
           } catch (err) {
             fail((err as Error).message);
@@ -210,10 +206,8 @@ export function Settlement({
             </strong>
             <small>
               Only record money {paying ? "already sent" : "already received"}.
-              Hisab does not move funds.
-              {connected && !demo
-                ? " Your friend will receive the breakdown."
-                : ""}
+              Splitly does not move funds.
+              {connected ? " Your friend will receive the breakdown." : ""}
             </small>
           </>
         )}
@@ -242,12 +236,11 @@ export function Settlement({
 export function Inbox({
   d,
   refresh,
-  demo,
   pay,
 }: {
   d: Data;
   refresh: () => Promise<void>;
-  demo: boolean;
+
   pay: (person: string, amount: number) => void;
 }) {
   const [detail, show] = useState<Notice>(),
@@ -255,14 +248,14 @@ export function Inbox({
   const items = [...(d.notifications ?? [])].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
   );
-  const base = demo ? "/demo/" : "/";
+  const base = "/";
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (detail) ref.current?.showModal();
   }, [detail]);
   async function seen(ids: string[]) {
     try {
-      await markRead(demo, ids);
+      await markRead(ids);
       await refresh();
     } catch (err) {
       fail((err as Error).message);
@@ -408,7 +401,7 @@ export function Inbox({
               !info.sent &&
               person &&
               live < 0 &&
-              (person.linked_user_id || demo) && (
+              person.linked_user_id && (
                 <Button
                   onClick={() => {
                     show(undefined);

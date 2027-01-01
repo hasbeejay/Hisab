@@ -1,23 +1,17 @@
-# Hisab
+# Splitly
 
 Every rupee accounted for.
 
-Hisab tracks personal loans, payments on behalf of others, shared bills and repayments. It does not move funds.
-
-## Try the demo
-
-Open [Hisab-demo.html](./Hisab-demo.html) directly in a modern browser with session storage enabled. This standalone snapshot bundles React and Lucide, uses browser form validation and includes no Supabase connection or authentication. It is separate from the Next build. Use fictional data only. The sample ledger starts with Rs. 28,500 receivable and Rs. 8,200 payable. Use settings to reset it. If your browser blocks storage for local files, use the Next demo below.
-
-The Next app also has an isolated /demo route that uses the normal editors with Zod validation. Demo changes use sessionStorage in the current tab. No sample data is written to Supabase.
+Splitly tracks personal loans, payments on behalf of others, shared bills and repayments. It does not move funds.
 
 ## Install on a phone
 
-Deploy the production Next build over HTTPS with Supabase configured. Share the site URL. The HTML preview is a layout demo only. The installable version is the deployed site.
+Deploy the production Next build over HTTPS with Supabase configured. Share the site URL.
 
-- Tap **Install Hisab** on the landing page, or in App settings. The app uses the browser install prompt when available and shows manual steps otherwise.
+- Tap **Install Splitly** on the landing page, or in App settings. The app uses the browser install prompt when available and shows manual steps otherwise.
 - [iPhone instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) use Safari → Share → Add to Home Screen → Open as Web App → Add.
 - [Android instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) use Chrome → Menu → Add to Home screen → Install.
-- Launch from the icon. Sign in if prompted. Returning sessions start at Overview. After the app loads online, the service worker keeps the app shell and static assets, and the last live ledger is cached on the device for read-only offline viewing. Changes, new data and live notifications require a connection. Opening the app or a link while offline shows the saved shell and last synced ledger with an offline banner.
+- Launch from the icon. Sign in if prompted. Returning sessions start at Overview. After the app loads online, the service worker keeps the app shell and static assets, and the last live ledger is cached on the device for read-only offline viewing. While offline, add a transaction for an existing contact and choose **Save offline draft**. Review it after reconnecting and choose **Post entry** or **Discard**. Unposted drafts do not affect balances or send notifications. Other changes, including settlements and shared bills, require a connection. Opening the app or a link while offline shows the saved shell and last synced ledger with an offline banner.
 
 Before rollout check the installed app on Android and iOS at small and large text sizes, in landscape, and with the keyboard open during custom splits. Check bottom navigation, screen cutouts, session persistence, sign-out, offline launch and reconnection, and push notifications while the app is closed. Automated tests cover the manifest, PNG dimensions, simulated service worker offline/push behavior and Playwright browser flows on mobile and desktop viewports. Physical device installation, visual checks and real push delivery remain pending.
 
@@ -31,7 +25,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Visit http://localhost:3000 or http://localhost:3000/demo. The landing page and demo can run with blank environment values. Use the checked-in package lock for reproducible installs.
+Visit http://localhost:3000 and sign in with a Supabase account. Use the checked-in package lock for reproducible installs.
 
 ## Supabase
 
@@ -43,7 +37,7 @@ Visit http://localhost:3000 or http://localhost:3000/demo. The landing page and 
 
 ## Friends and notifications
 
-For an existing Hisab database, run ./Apply-Hisab-Updates.command (or apply pending migrations in order through 20270106000000_push_subscriptions.sql via the Supabase CLI or SQL editor). The standalone demo remains single-user.
+For an existing Splitly database, run ./Apply-Hisab-Updates.command (or apply pending migrations in order through 20270106000000_push_subscriptions.sql via the Supabase CLI or SQL editor).
 
 1. Register two accounts at /register in separate browser profiles. Complete onboarding using the same currency. Each account gets a random friend code.
 2. In People, open Friends & requests, copy your code and give it privately to your friend. They paste it in People and send a request. Accept from People or the bell. You can decline or cancel pending requests.
@@ -67,23 +61,23 @@ On a supported phone or browser (installed PWA on iOS 16.4+ and Android; desktop
 
 ## Requests and settlements
 
-Open a friend’s ledger and tap the center card. You request sends a note without changing balances. You pay records a payment already sent outside Hisab. Enter a bank or payment method, an optional message and the amount. Use Settle to record money received. Connected accounts get a notification with a snapshot showing the two obligations, offset, net amount, payment and remainder. Open an incoming request to record a partial or full payment. Each confirmed payment creates one ledger entry per friend. An existing payment notification never needs to be recorded again.
+Open a friend’s ledger and tap the center card. You request sends a note without changing balances. You pay records a payment already sent outside Splitly. Enter a bank or payment method, an optional message and the amount. Use Settle to record money received. Connected accounts get a notification with a snapshot showing the two obligations, offset, net amount, payment and remainder. Open an incoming request to record a partial or full payment. Each confirmed payment creates one ledger entry per friend. An existing payment notification never needs to be recorded again.
 
-The standalone demo simulates receipts and an incoming request without sending anything. App settings holds theme, font, installation and notification controls. Notifications appear in the in-app inbox and, when enabled on a device, as Web Push alerts.
+App settings holds theme, font, installation and notification controls. Notifications appear in the in-app inbox and, when enabled on a device, as Web Push alerts.
 
 ## QR and transaction gestures
 
-Choose Add contact in People for a private ledger. To connect accounts of the same currency, one person selects Show my QR in People or Profile. Only show the QR to your intended friend. The other chooses Scan QR on HTTPS, grants camera access, checks the display name and selects Connect & sync. This creates a fresh shared ledger in both accounts immediately. The invitation is single use, expires after two minutes, and is replaced when you generate another. Camera frames are decoded locally. Manual friend codes use the separate request and acceptance flow. Pre-existing private entries stay private. The demo shows a sample QR only.
+Choose Add contact in People for a private ledger. To connect accounts of the same currency, one person selects Show my QR in People or Profile. Only show the QR to your intended friend. The other chooses Scan QR on HTTPS, grants camera access, checks the display name and selects Connect & sync. This creates a fresh shared ledger in both accounts immediately. The invitation is single use, expires after two minutes, and is replaced when you generate another. Camera frames are decoded locally. Manual friend codes use the separate request and acceptance flow. Pre-existing private entries stay private.
 
 Activity includes a Shared expenses tab. Settings offers Light and Dark themes, System, Nunito and Classic serif font options, and About. Live preferences persist on the account. The Nunito font is locally packaged under the SIL Open Font License in node_modules/@fontsource-variable/nunito/LICENSE.
 
-Swipe left to archive a paid entry. Hisab records the lesser of its amount and the outstanding net in that direction. Already settled items and repayments are only archived. The original and any generated repayment remain in the ledger and appear in Archive. Swipe right to confirm deletion of an entry you created. Removing a shared bill affects all of its entries. The row menu provides both actions without swiping.
+Swipe left to archive a paid entry. Splitly records the lesser of its amount and the outstanding net in that direction. Already settled items and repayments are only archived. The original and any generated repayment remain in the ledger and appear in Archive. Swipe right to confirm deletion of an entry you created. Removing a shared bill affects all of its entries. The row menu provides both actions without swiping.
 
 ## Architecture and behavior
 
-- app/[[...path]] routes the landing page, login, register, recover, reset, onboarding, overview, people, people/:id, transactions, expenses, profile and settings, plus the /demo prefix. The route shell is public. The client verifies the Supabase user before loading account data. PostgreSQL enforces access independently using RLS, column grants, composite foreign keys and authenticated RPC checks. The Supabase browser client maintains sessions and handles confirmation and recovery redirects. app/api/push/notify and /api/push/test are Node Route Handlers that send Web Push using the server-only service-role key.
-- components contains the workspace in app.tsx plus extracted avatar, navigation and workspace modules (summary, directory, timeline), auth forms, the shared editor, preferences/push controls, settlement/inbox panels and a locally adapted shadcn button. Tailwind and CSS variables provide responsive light and dark themes. public/sw.js supports installation, precaches public assets and the offline page, runtime-caches visited app shells and static assets, never caches /api/ or Supabase requests, and handles push and notificationclick events.
-- lib/data.ts separates browser demo storage and Supabase access. The app reads all pages of the current ledger, derives balances and refreshes after saving. Live snapshots are cached per user in localStorage (hisab-offline-v1:<userId>) and used read-only when the browser is offline or the network request fails; writes are blocked offline by requireOnline() with a clear message. Request guards and stable UUIDs prevent repeated submissions of a new entry within an editor session. If connectivity fails during a save, reconnect, refresh and inspect the ledger before retrying. lib/push.ts, lib/push-format.ts and lib/push-server.ts handle browser subscription, payload formatting and server delivery.
+- app/[[...path]] routes the landing page, login, register, recover, reset, onboarding, overview, people, people/:id, transactions, expenses, profile and settings. The route shell is public. The client verifies the Supabase user before loading account data. PostgreSQL enforces access independently using RLS, column grants, composite foreign keys and authenticated RPC checks. The Supabase browser client maintains sessions and handles confirmation and recovery redirects. app/api/push/notify and /api/push/test are Node Route Handlers that send Web Push using the server-only service-role key.
+- components contains the workspace in app.tsx plus extracted avatar, navigation and workspace modules (summary, directory, timeline), auth forms, the shared editor, preferences/push controls, settlement/inbox panels and a locally adapted shadcn button. Tailwind and CSS variables provide responsive light and dark themes. public/sw.js supports installation, precaches public assets and the offline page, preloads a generic shell and Next static assets, never caches /api/ or Supabase requests, and handles push and notificationclick events.
+- lib/data.ts handles Supabase access. The app reads all pages of the current ledger, derives balances and refreshes after saving. Live snapshots are cached per user in localStorage (hisab-offline-v1:<userId>) and used read-only when the browser is offline or the network request fails; database writes are blocked offline. New transaction drafts use separate per-owner and per-entry storage keys. A stable UUID prevents duplicate posting on retries. Both drafts and snapshots are local browser data, unencrypted at the application level. Signing out clears them. Browser storage eviction can also remove them. Request guards and stable UUIDs prevent repeated submissions of a new entry within an editor session. If connectivity fails during a save, reconnect, refresh and inspect the ledger before retrying. lib/push.ts, lib/push-format.ts and lib/push-server.ts handle browser subscription, payload formatting and server delivery.
 - lib/ledger.ts parses decimal strings into integer minor units without floating-point multiplication. Positive amounts are receivables. Lending, paying on behalf of another person and repaying them increase the signed balance. Borrowing, their payments for you and repayments received decrease it. Entries sort by transaction date, creation time and UUID. Running totals are calculated before filtering. Archived contacts keep their history and outstanding amounts in totals.
 - PKR is the default. Choose a single two-decimal currency per account. Foreign keys prevent changing it while entries or bills exist. Each amount is limited to 9999999999.99. Display calculations reject integer overflow. No exchange rates are applied.
 - The write_expense function validates ownership, participant uniqueness, payer inclusion and allocation totals. The account holder is represented by a null participant contact. Equal splits assign leftover minor units in selection order, starting with the account holder. If you pay, each other participant owes their allocation. If a contact pays, only your own share enters your ledger with them. Other participants' mutual debts stay outside the account. Bill edits replace the related entries atomically. Open any generated share to edit or delete the whole bill. Transaction triggers keep before and after records in transaction_audit_logs. Audit records remain until account deletion.
@@ -99,7 +93,7 @@ npm run build
 npm run test:e2e
 ```
 
-The unit tests use Node's built-in TypeScript stripping and cover ledger invariants, push payload formatting and the service worker offline/push handlers. `npm run test:e2e` runs Playwright demo flows on Google Pixel 7 and desktop viewports, including the offline PWA test. It builds and serves the production app in `.next-e2e` via `HISAB_DIST_DIR` so it can run alongside a dev server on `.next`. Local runs use installed Google Chrome; set `CI=1` to use bundled Chromium (`npx playwright install chromium`).
+The unit tests use Node's built-in TypeScript stripping and cover ledger invariants, push payload formatting and the service worker offline/push handlers. `npm run test:e2e` runs Playwright flows with test-only Supabase fixtures on Google Pixel 7 and desktop viewports, with additional iPhone WebKit checks, including the offline PWA test. It builds and serves the production app in `.next-e2e` via `HISAB_DIST_DIR` so it can run alongside a dev server on `.next`. Install WebKit with `npx playwright install webkit`. Local runs use installed Google Chrome; set `CI=1` to use bundled Chromium (`npx playwright install chromium`).
 
 For SQL integration coverage, bootstrap a disposable PostgreSQL database (or use the CI database job) and apply all migrations. tests/bootstrap-auth.sql only provides a minimal auth schema and must never be run against a hosted Supabase project.
 
@@ -123,6 +117,25 @@ Before release, verify two separate accounts, email confirmation and recovery, l
 
 Deploy the repository root to Vercel (Next.js preset) or Netlify. On Netlify, import the Git repository; `netlify.toml` sets the build command, `.next` output and Node 24, and Netlify's Next.js adapter handles App Router and Route Handlers automatically. Set the public variables plus server-only `SUPABASE_SERVICE_ROLE_KEY`, VAPID keys and `PUSH_WEBHOOK_SECRET` for each environment before building (all seven variables in the host's environment settings; `NEXT_PUBLIC_*` must be available at build time), apply all migrations to the corresponding database (including `20270106000000_push_subscriptions.sql`), add the `notifications` INSERT database webhook pointing at the deployed origin, and configure exact auth redirects. Use HTTPS. Keep preview data separate from production.
 
-Locally the unit tests, SQL suites (PostgreSQL 18 with a minimal Auth schema) and Playwright browser tests pass against a production `.next-e2e` build. Applying pending migrations to the hosted Supabase project, configuring the publishable/service-role keys and webhook, live account registration/email delivery, cross-device synchronization and real-device installation/push checks still require verification with live credentials.
+### Production readiness
+
+Run `node --env-file=.env.local scripts/check-production.mjs` for a local configuration check. It validates variable presence, key placement, URL format and VAPID settings without printing secrets or deploying. The Netlify production build runs this check automatically. Configure all seven variables in the production build environment and the server variables in the functions environment. Use a Supabase publishable key for the client. Keep private keys out of public variables and preview builds. Rotate any credentials previously shared in chat before release.
+
+The repository does not include a deploy step in CI. Connected Git hosts may independently trigger automatic builds, so check the site's deployment controls before pushing. Only publish when explicitly requested.
+
+The server restricts push delivery to recognized browser push providers. Verify a target device can receive a test notification before relying on delivery. The current CSP restricts framing, forms, plugins, base URLs and workers. It does not enforce a script nonce policy. Test physical installation and reconnection with fictional data on both platforms. After reconnecting, verify the draft remains unposted until confirmed and a linked friend sees exactly one update.
+
+### Optional hosted integration check
+
+Run a production build on loopback with the same Supabase environment as the test. Prefer a dedicated staging project. With Node 24 and Google Chrome installed, run the following from the repository root.
+
+```sh
+node --env-file=.env.local tests/live.mjs PROJECT_REF.supabase.co
+```
+
+The hostname must match the configured Supabase project. Set HISAB_TEST_PORT to override port 3000. This manually invoked check creates two disposable users, uses public signup if automatic confirmation is enabled, and otherwise uses preconfirmed test accounts and reports public signup as blocked. It drives browser login, onboarding, QR generation and simulated camera capture, checks ledger and inbox changes through authenticated clients, and posts a synthetic webhook to the local server. Cleanup runs when the test exits normally or throws. Interrupting the process can leave test accounts behind.
+
+Append `--push` to request a real test notification in an isolated Chrome profile. This requires a browser with working Web Push. A local webhook test does not verify the hosted database trigger. After deployment, independently verify public registration, physical camera scanning and closed-app delivery on installed devices.
+
 
 Future milestones include consistent paged snapshots for large ledgers, optimistic concurrency checks, groups, trip scoping and real-time updates. Later work can add attachments, statement exports, reminders, receipt and note import, debt simplification and currency-specific summaries. 

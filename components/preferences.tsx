@@ -12,11 +12,10 @@ import { Button } from "./ui/button";
 
 export function Preferences({
   profile,
-  demo,
   refresh,
 }: {
   profile: Profile;
-  demo: boolean;
+
   refresh: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false),
@@ -26,7 +25,6 @@ export function Preferences({
   const [pushNote, setPushNote] = useState("");
   const [pushError, setPushError] = useState("");
   useEffect(() => {
-    if (demo) return;
     let active = true;
     pushStatus()
       .then((state) => {
@@ -38,14 +36,14 @@ export function Preferences({
     return () => {
       active = false;
     };
-  }, [demo]);
+  }, []);
 
   async function update(change: { theme?: string; font?: string }) {
     if (busy) return;
     setBusy(true);
     fail("");
     try {
-      await save(demo, "profiles", "update", "", change);
+      await save("profiles", "update", "", change);
       await refresh();
     } catch (err) {
       fail((err as Error).message);
@@ -93,13 +91,15 @@ export function Preferences({
   }
 
   const pushHint =
-    push === "unsupported"
-      ? "Push notifications need the installed Hisab app on a supported phone or browser."
-      : push === "blocked"
-        ? "Notifications are blocked. Allow them for Hisab in your browser or system settings, then try again."
-        : push === "on"
-          ? "This device receives alerts about requests, payments and shared bills even when Hisab is closed."
-          : "Get notified about requests and payments even when Hisab isn’t open. On iPhone, add Hisab to your Home Screen first.";
+    push === "unknown"
+      ? "Could not check this device. Reconnect and reopen settings."
+      : push === "unsupported"
+        ? "Push notifications need the installed Splitly app on a supported phone or browser."
+        : push === "blocked"
+          ? "Notifications are blocked. Allow them for Splitly in your browser or system settings, then try again."
+          : push === "on"
+            ? "This device receives alerts about requests, payments and shared bills even when Splitly is closed."
+            : "Get notified about requests and payments even when Splitly isn’t open. On iPhone, add Splitly to your Home Screen first.";
   return (
     <>
       <div className="row preference">
@@ -142,70 +142,66 @@ export function Preferences({
           <option value="serif">Classic serif</option>
         </select>
       </label>
-      {!demo && (
-        <>
-          <div className="row preference">
-            <strong>
-              <BellRing />
-              Push notifications
-            </strong>
-            <Button
-              className="push-toggle"
-              variant="outline"
-              type="button"
-              disabled={
-                pushBusy ||
-                push === "loading" ||
-                push === "unsupported" ||
-                push === "blocked"
-              }
-              onClick={togglePush}
-            >
-              {pushBusy
-                ? "Working…"
-                : push === "loading"
-                  ? "Checking…"
-                  : push === "on"
-                    ? "Turn off"
-                    : "Enable"}
-            </Button>
-          </div>
-          <p className="push-hint">{pushHint}</p>
-          {push === "on" && (
-            <div className="row preference">
-              <strong>
-                <Send />
-                Test notification
-              </strong>
-              <Button
-                variant="ghost"
-                type="button"
-                disabled={pushBusy}
-                onClick={testPush}
-              >
-                Send test
-              </Button>
-            </div>
-          )}
-          {(pushNote || pushError) && (
-            <p
-              className="push-msg"
-              role={pushError ? "alert" : "status"}
-            >
-              {pushError || pushNote}
-            </p>
-          )}
-        </>
+      <div className="row preference">
+        <strong>
+          <BellRing />
+          Push notifications
+        </strong>
+        <Button
+          className="push-toggle"
+          variant="outline"
+          type="button"
+          disabled={
+            pushBusy ||
+            push === "loading" ||
+            push === "unknown" ||
+            push === "unsupported" ||
+            push === "blocked"
+          }
+          onClick={togglePush}
+        >
+          {pushBusy
+            ? "Working…"
+            : push === "loading"
+              ? "Checking…"
+              : push === "unknown"
+                ? "Unavailable"
+                : push === "on"
+                  ? "Turn off"
+                  : "Enable"}
+        </Button>
+      </div>
+      <p className="push-hint">{pushHint}</p>
+      {push === "on" && (
+        <div className="row preference">
+          <strong>
+            <Send />
+            Test notification
+          </strong>
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={pushBusy}
+            onClick={testPush}
+          >
+            Send test
+          </Button>
+        </div>
+      )}
+      {(pushNote || pushError) && (
+        <p className="push-msg" role={pushError ? "alert" : "status"}>
+          {pushError || pushNote}
+        </p>
       )}
       {error && <p role="alert">{error}</p>}
       <details className="about">
         <summary>
           <Info />
-          About Hisab
+          About Splitly
         </summary>
         <h2>Every rupee accounted for.</h2>
         <p>
-          Track loans, shared bills and repayments. Hisab records what you paid
+          Track loans, shared bills and repayments. Splitly records what you paid
           and received. It never moves money.
         </p>
         <p>

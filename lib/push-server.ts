@@ -1,3 +1,4 @@
+import { allowedPushEndpoint } from "./push-format";
 import * as webPush from "web-push";
 import { createClient } from "@supabase/supabase-js";
 import { pushMessage, type PushSubject } from "./push-format";
@@ -66,6 +67,8 @@ export async function sendPushToOwner(
     removed = 0;
   for (const row of rows) {
     try {
+      // Subscription data is provided by clients. Only contact known browser push services.
+      if (!allowedPushEndpoint(row.endpoint)) continue;
       await webPush.sendNotification(
         {
           endpoint: row.endpoint,
@@ -81,10 +84,7 @@ export async function sendPushToOwner(
         await admin().from("push_subscriptions").delete().eq("id", row.id);
         removed++;
       } else {
-        console.warn(
-          "Push delivery failed",
-          status ?? (err as Error).message,
-        );
+        console.warn("Push delivery failed", status ?? (err as Error).message);
       }
     }
   }
@@ -96,8 +96,7 @@ export async function sendPushForNotification(
 ): Promise<PushResult> {
   if (!record.owner_id)
     return { sent: 0, removed: 0, skipped: "Missing recipient." };
-  if (record.seen)
-    return { sent: 0, removed: 0, skipped: "Already read." };
+  if (record.seen) return { sent: 0, removed: 0, skipped: "Already read." };
   return sendPushToOwner(record.owner_id, pushMessage(record));
 }
 

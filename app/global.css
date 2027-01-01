@@ -85,8 +85,7 @@ button,
 nav,
 header .wrap,
 .metric div,
-.filters,
-.demo {
+.filters {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -148,8 +147,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 header .wrap,
-.heading,
-.demo {
+.heading {
   justify-content: space-between;
 }
 header .wrap {
@@ -215,11 +213,6 @@ nav a[aria-current] {
 nav b,
 .mobile-date {
   display: none;
-}
-.demo {
-  font-size: 12px;
-  color: var(--sub);
-  margin-top: 14px;
 }
 .intro {
   margin: 34px 0 26px;
@@ -778,7 +771,6 @@ a {
   button.ghost,
   button.primary,
   button.outline-btn,
-  .demo a,
   main.wrap > a {
     min-height: 44px;
   }
@@ -1029,14 +1021,6 @@ a {
   border-radius: 8px;
 }
 
-.demo {
-  justify-content: flex-start;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.demo a:first-child {
-  margin-left: auto;
-}
 .account-preview {
   background: var(--soft);
   padding: 12px 15px;
@@ -1371,12 +1355,6 @@ header nav {
   }
   .page-people .right {
     max-width: 40%;
-  }
-  .demo {
-    margin-top: 0;
-  }
-  .demo a {
-    min-height: 36px;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -2153,3 +2131,8 @@ select:disabled {
     min-height: 44px;
   }
 }
+
+.draft-panel { margin-bottom: 16px; overflow-wrap: anywhere; }
+.draft-panel p, .draft-panel small { color: var(--sub); font-size: 14px; margin: 6px 0; }
+.draft-panel article { padding-top: 12px; border-top: 1px solid var(--edge); margin-top: 12px; }
+.draft-panel article div { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }

@@ -6,9 +6,21 @@ type InstallPrompt = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
+// Capture the one-shot Chromium prompt even if Settings has not mounted yet.
+let deferred: InstallPrompt | null = null;
+let installedThisSession = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferred = event as InstallPrompt;
+  });
+  window.addEventListener("appinstalled", () => {
+    installedThisSession = true;
+    deferred = null;
+  });
+}
 export function Install({ compact = false }: { compact?: boolean }) {
-  const prompt = useRef<InstallPrompt | null>(null),
-    dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [platform, set] = useState<"ios" | "android" | "other" | "installed">(
     "other",
   );
@@ -19,7 +31,8 @@ export function Install({ compact = false }: { compact?: boolean }) {
         /iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       set(
-        standalone.matches ||
+        installedThisSession ||
+          standalone.matches ||
           (navigator as Navigator & { standalone?: boolean }).standalone
           ? "installed"
           : ios
@@ -29,30 +42,24 @@ export function Install({ compact = false }: { compact?: boolean }) {
               : "other",
       );
     }
-    const ready = (e: Event) => {
-      e.preventDefault();
-      prompt.current = e as InstallPrompt;
-    };
     const installed = () => {
       dialog.current?.close();
       set("installed");
-      prompt.current = null;
+      deferred = null;
     };
     detect();
     standalone.addEventListener("change", detect);
-    window.addEventListener("beforeinstallprompt", ready);
     window.addEventListener("appinstalled", installed);
     return () => {
       standalone.removeEventListener("change", detect);
-      window.removeEventListener("beforeinstallprompt", ready);
       window.removeEventListener("appinstalled", installed);
     };
   }, []);
   if (platform === "installed") return null;
   async function install() {
-    const request = prompt.current;
+    const request = deferred;
     if (request) {
-      prompt.current = null;
+      deferred = null;
       try {
         await request.prompt();
         await request.userChoice;
@@ -67,11 +74,11 @@ export function Install({ compact = false }: { compact?: boolean }) {
     <>
       <button className={compact ? "install-link" : "row"} onClick={install}>
         <Download />
-        Install Hisab
+        Install Splitly
       </button>
-      <dialog ref={dialog} className="install-guide" aria-label="Install Hisab">
+      <dialog ref={dialog} className="install-guide" aria-label="Install Splitly">
         <div className="heading">
-          <h2>Add Hisab to Home Screen</h2>
+          <h2>Add Splitly to Home Screen</h2>
           <Button
             variant="ghost"
             aria-label="Close"
@@ -103,8 +110,8 @@ export function Install({ compact = false }: { compact?: boolean }) {
           </section>
         )}
         <p>
-          Launch Hisab from the new icon. Sign in if prompted. You’ll need a
-          connection to update your ledger.
+          Launch Splitly from the new icon. Sign in if prompted. Offline drafts
+          stay on this device until you reconnect and post them.
         </p>
       </dialog>
     </>

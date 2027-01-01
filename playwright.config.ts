@@ -12,9 +12,17 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     trace: "retain-on-failure",
-    channel: process.env.CI ? undefined : "chrome",
   },
   projects: [
+    {
+      name: "iphone",
+      testMatch: /mobile-install.spec.ts/,
+      use: {
+        ...devices["iPhone 13"],
+        browserName: "webkit",
+        channel: undefined,
+      },
+    },
     {
       name: "mobile",
       use: {
@@ -32,6 +40,13 @@ export default defineConfig({
     },
   ],
   webServer: {
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: "https://hisab-test.supabase.co",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",
+      SUPABASE_SERVICE_ROLE_KEY: "",
+      PUSH_WEBHOOK_SECRET: "",
+      VAPID_PRIVATE_KEY: "",
+    },
     command: `HISAB_DIST_DIR=.next-e2e npm run build && HISAB_DIST_DIR=.next-e2e npm run start -- -p ${port}`,
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: false,

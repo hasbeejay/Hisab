@@ -1,6 +1,6 @@
 {
-  "name": "Hisab",
-  "short_name": "Hisab",
+  "name": "Splitly",
+  "short_name": "Splitly",
   "display": "standalone",
   "start_url": "/overview",
   "background_color": "#f8f4f0",

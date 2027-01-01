@@ -27,7 +27,7 @@ export function formatMinor(amount: number, currency?: string | null) {
 }
 
 export function pushMessage(notification: PushSubject): PushPayload {
-  const actor = (notification.actor_name ?? "Hisab").trim() || "Hisab";
+  const actor = (notification.actor_name ?? "Splitly").trim() || "Splitly";
   const event = (notification.event ?? "").trim() || "sent an update";
   const amount =
     notification.amount !== null &&
@@ -41,8 +41,29 @@ export function pushMessage(notification: PushSubject): PushPayload {
     .join(" · ");
   return {
     title: (actor + " " + event).slice(0, 90),
-    body: (extra || "Open Hisab to see your updated ledger.").slice(0, 220),
+    body: (extra || "Open Splitly to see your updated ledger.").slice(0, 220),
     url: "/notifications",
     tag: notification.id ?? "hisab",
   };
+}
+
+export function allowedPushEndpoint(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      ([
+        "fcm.googleapis.com",
+        "updates.push.services.mozilla.com",
+        "web.push.apple.com",
+      ].includes(url.hostname) ||
+        url.hostname.endsWith(".push.apple.com") ||
+        url.hostname.endsWith(".notify.windows.com"))
+    );
+  } catch {
+    return false;
+  }
 }

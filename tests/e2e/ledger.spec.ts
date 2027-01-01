@@ -1,6 +1,8 @@
+import { setupLedger } from "./fixture";
 import { test, expect, type Page } from "@playwright/test";
 
-async function openDemo(page: Page, path = "/demo") {
+async function openLedger(page: Page, path = "/overview") {
+  await setupLedger(page);
   await page.goto(path);
   await expect(page.locator(".shell")).toBeVisible();
 }
@@ -8,30 +10,44 @@ async function openDemo(page: Page, path = "/demo") {
 test("landing and auth screens are reachable", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Every rupee")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Create account" }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /^Log in$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Explore the interactive demo/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /demo/i })).toHaveCount(0);
+  await page.goto("/demo/people");
+  await expect(page).toHaveURL("/");
 
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
   await expect(page.getByLabel("Username")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
 
   await page.goto("/register");
-  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Create an account" }),
+  ).toBeVisible();
 
   await page.goto("/recover");
-  await expect(page.getByRole("heading", { name: "Recover password" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Recover password" }),
+  ).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
-test("home shows two balance cards and people balances only", async ({ page }) => {
-  await openDemo(page);
+test("home shows two balance cards and people balances only", async ({
+  page,
+}) => {
+  await openLedger(page);
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   const summary = page.locator(".summary");
   await expect(summary.getByText("You owe", { exact: true })).toBeVisible();
   await expect(summary.getByText("Owed to you", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "People balances" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "People balances" }),
+  ).toBeVisible();
   await expect(page.locator(".summary .metric")).toHaveCount(2);
   await expect(page.getByText("Recent transactions")).toHaveCount(0);
   await expect(page.locator(".difference")).toHaveCount(0);
@@ -42,7 +58,7 @@ test("home shows two balance cards and people balances only", async ({ page }) =
 test("navigation swaps pages smoothly and slides the glass indicator", async ({
   page,
 }) => {
-  await openDemo(page);
+  await openLedger(page);
   await page.evaluate(() => {
     (window as unknown as { __hisabMarker?: string }).__hisabMarker = "kept";
   });
@@ -50,9 +66,11 @@ test("navigation swaps pages smoothly and slides the glass indicator", async ({
     (page.viewportSize()?.width ?? 1280) <= 780
       ? page.locator("nav.bottom")
       : page.locator("header nav");
-  const before = await nav.locator(".slider").evaluate((el) => el.style.transform);
-  await nav.locator('a[href="/demo/people"]').click();
-  await expect(page).toHaveURL(/\/demo\/people$/);
+  const before = await nav
+    .locator(".slider")
+    .evaluate((el) => el.style.transform);
+  await nav.locator('a[href="/people"]').click();
+  await expect(page).toHaveURL(/\/people$/);
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
   // Client-side navigation keeps the window, so the marker survives.
   expect(
@@ -64,15 +82,13 @@ test("navigation swaps pages smoothly and slides the glass indicator", async ({
   await expect
     .poll(() => pill.evaluate((el) => el.style.transform))
     .not.toEqual(before);
-  await expect
-    .poll(() => pill.evaluate((el) => el.style.opacity))
-    .toBe("1");
+  await expect.poll(() => pill.evaluate((el) => el.style.opacity)).toBe("1");
 });
 
 test("people: add contact, search, open ledger and use support actions", async ({
   page,
 }) => {
-  await openDemo(page, "/demo/people");
+  await openLedger(page, "/people");
   await page.getByRole("button", { name: "Add contact" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add contact" });
   await expect(dialog).toBeVisible();
@@ -95,7 +111,7 @@ test("people: add contact, search, open ledger and use support actions", async (
 test("friend ledger shows bilateral cards, request and payment flows", async ({
   page,
 }) => {
-  await openDemo(page, "/demo/people/0");
+  await openLedger(page, "/people/0");
   await expect(page.getByRole("heading", { name: "Sara Khan" })).toBeVisible();
   const summary = page.locator(".summary.bilateral");
   await expect(summary.getByText("You owe", { exact: true })).toBeVisible();
@@ -111,11 +127,11 @@ test("friend ledger shows bilateral cards, request and payment flows", async ({
   await expect(request.getByLabel("Request amount")).toHaveValue("4500.00");
   await request.getByRole("button", { name: "Urgent" }).click();
   await request.getByRole("button", { name: "Send request" }).click();
-  await expect(page.locator(".toast")).toContainText("Saved in demo");
+  await expect(page.locator(".toast")).toContainText("Request sent");
   await expect(request).toBeHidden();
 
   // Paying a friend who you owe records the payment and clears the balance.
-  await page.goto("/demo/people/1");
+  await page.goto("/people/1");
   await expect(page.getByRole("heading", { name: "Ali Raza" })).toBeVisible();
   const aliSummary = page.locator(".summary.bilateral");
   await expect(aliSummary).toContainText("Rs. 5,000");
@@ -126,7 +142,9 @@ test("friend ledger shows bilateral cards, request and payment flows", async ({
   await payment.getByLabel("Destination bank or payment method").fill("HBL");
   await payment.getByLabel("Message (optional)").fill("Cleared today");
   await payment.getByRole("button", { name: "Confirm money sent" }).click();
-  await expect(page.locator(".toast")).toContainText("Saved in demo");
+  await expect(page.locator(".toast")).toContainText(
+    "Payment recorded and friend notified",
+  );
   await expect(payment).toBeHidden();
   await expect(aliSummary.getByText("Settled", { exact: true })).toBeVisible();
   await expect(aliSummary.getByText("All clear")).toBeVisible();
@@ -135,7 +153,7 @@ test("friend ledger shows bilateral cards, request and payment flows", async ({
 test("transactions: create, edit, swipe to archive and delete", async ({
   page,
 }) => {
-  await openDemo(page, "/demo/people/0");
+  await openLedger(page, "/people/0");
   await expect(page.locator(".summary.bilateral")).toContainText("Rs. 4,500");
 
   await page.getByRole("button", { name: "Add transaction" }).first().click();
@@ -200,33 +218,39 @@ test("transactions: create, edit, swipe to archive and delete", async ({
 test("split bill divides equally, validates total and records shares", async ({
   page,
 }) => {
-  await openDemo(page, "/demo/expenses");
+  await openLedger(page, "/expenses");
   await page.getByRole("button", { name: "Split bill" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Split a bill" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel(/Bill total/).fill("2400");
   for (const name of ["Sara Khan", "Ali Raza", "Maham Shah"])
-    await dialog
-      .locator(".participant-list button", { hasText: name })
-      .click();
+    await dialog.locator(".participant-list button", { hasText: name }).click();
   await expect(dialog.getByText("Participants · 4")).toBeVisible();
-  await expect(dialog.locator(".participant", { hasText: "Sara Khan" })).toContainText("Rs. 600");
+  await expect(
+    dialog.locator(".participant", { hasText: "Sara Khan" }),
+  ).toContainText("Rs. 600");
   await dialog.getByLabel("Description").fill("Team lunch");
   await dialog.getByRole("button", { name: "Save split" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator(".panel", { hasText: "Shared bills" })).toContainText("Team lunch");
-  await expect(page.locator(".panel", { hasText: "Shared bills" })).toContainText("Rs. 2,400");
+  await expect(
+    page.locator(".panel", { hasText: "Shared bills" }),
+  ).toContainText("Team lunch");
+  await expect(
+    page.locator(".panel", { hasText: "Shared bills" }),
+  ).toContainText("Rs. 2,400");
 
   // Sara owed Rs. 4,500 before; the Rs. 600 share raises it to Rs. 5,100.
-  await page.goto("/demo/people/0");
+  await page.goto("/people/0");
   await expect(page.locator(".summary.bilateral")).toContainText("Rs. 5,100");
 });
 
 test("notifications explain the breakdown and can settle a request", async ({
   page,
 }) => {
-  await openDemo(page, "/demo/notifications");
-  await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+  await openLedger(page, "/notifications");
+  await expect(
+    page.getByRole("heading", { name: "Notifications" }),
+  ).toBeVisible();
   await page.locator(".row", { hasText: "Ali Raza requested payment" }).click();
   const dialog = page.getByRole("dialog", { name: "Notification details" });
   await expect(dialog).toBeVisible();
@@ -235,22 +259,28 @@ test("notifications explain the breakdown and can settle a request", async ({
   await expect(dialog).toContainText("Due from you");
   await expect(dialog).toContainText("Requested · Rs. 5,000");
   await expect(dialog).toContainText("I need it today.");
-  await dialog.getByRole("button", { name: "Record full or partial payment" }).click();
+  await dialog
+    .getByRole("button", { name: "Record full or partial payment" })
+    .click();
   const payment = page.getByRole("dialog", { name: "Record payment" });
   await expect(payment).toBeVisible();
   await payment.getByLabel("Destination bank or payment method").fill("Meezan");
   await payment.getByRole("button", { name: "Confirm money sent" }).click();
   await expect(payment).toBeHidden();
-  await page.goto("/demo/people/1");
+  await page.goto("/people/1");
   await expect(page.locator(".summary.bilateral")).toContainText("Rs. 0");
-  await expect(page.locator(".summary.bilateral").getByText("Settled", { exact: true })).toBeVisible();
+  await expect(
+    page.locator(".summary.bilateral").getByText("Settled", { exact: true }),
+  ).toBeVisible();
 });
 
 test("app settings: theme, font, about and no shared expenses section", async ({
   page,
 }) => {
-  await openDemo(page, "/demo/settings");
-  await expect(page.getByRole("heading", { name: "App settings" })).toBeVisible();
+  await openLedger(page, "/settings");
+  await expect(
+    page.getByRole("heading", { name: "App settings" }),
+  ).toBeVisible();
   await expect(page.getByText("Shared expenses")).toHaveCount(0);
   await expect(page.getByText("Theme", { exact: true })).toBeVisible();
   await expect(page.getByText("Font", { exact: true })).toBeVisible();
@@ -269,15 +299,16 @@ test("app settings: theme, font, about and no shared expenses section", async ({
 
 test("narrow phone screens do not overflow horizontally", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
+  await setupLedger(page);
   const pages = [
-    "/demo",
-    "/demo/people",
-    "/demo/people/0",
-    "/demo/transactions",
-    "/demo/expenses",
-    "/demo/notifications",
-    "/demo/profile",
-    "/demo/settings",
+    "/overview",
+    "/people",
+    "/people/0",
+    "/transactions",
+    "/expenses",
+    "/notifications",
+    "/profile",
+    "/settings",
   ];
   for (const path of pages) {
     await page.goto(path);
@@ -285,15 +316,17 @@ test("narrow phone screens do not overflow horizontally", async ({ page }) => {
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
-    expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(1);
+    expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(
+      1,
+    );
   }
 });
 
-test("installed PWA shell and saved demo stay usable offline", async ({
+test("installed PWA shell and saved ledger stay usable offline", async ({
   page,
   context,
 }) => {
-  await openDemo(page);
+  await openLedger(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   // Reload once online under the active worker so the shell and its chunks
   // pass through the cache handler.
@@ -307,11 +340,11 @@ test("installed PWA shell and saved demo stay usable offline", async ({
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.locator(".offline-banner")).toContainText("offline");
+  await expect(page.locator(".offline-banner")).toContainText(/offline/i);
   await expect(page.getByText("Sara Khan")).toBeVisible();
 
   // Navigating within the cached shell still works while offline.
-  await page.locator('a[href="/demo/people"]:visible').first().click();
+  await page.locator('a[href="/people"]:visible').first().click();
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
   await expect(page.locator(".offline-banner")).toBeVisible();
 

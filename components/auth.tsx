@@ -12,7 +12,7 @@ export function Brand() {
       <i>
         <ChartNoAxesColumn size={25} strokeWidth={3} />
       </i>
-      Hisab
+      Splitly
     </div>
   );
 }
@@ -48,9 +48,6 @@ export function Auth({ page }: { page: string }) {
             <Link className="outline-btn" href="/login">
               Log in
             </Link>
-            <p>
-              <Link href="/demo">Explore the interactive demo →</Link>
-            </p>
             {db && <Install compact />}
           </>
         ) : (
@@ -58,10 +55,7 @@ export function Auth({ page }: { page: string }) {
             <h1>{title[page]}</h1>
             {!db && (
               <div className="account-preview">
-                <p>
-                  Preview only. Account access requires a Supabase connection.
-                </p>
-                <Link href="/demo">Explore the demo instead →</Link>
+                <p>Account access is temporarily unavailable.</p>
               </div>
             )}
             <form
@@ -72,9 +66,7 @@ export function Auth({ page }: { page: string }) {
                 set("");
                 try {
                   if (!db)
-                    throw Error(
-                      "Configure Supabase to sign in. You can explore the demo from the home page.",
-                    );
+                    throw Error("Account access is temporarily unavailable.");
                   const f = new FormData(e.currentTarget),
                     email =
                       page === "recover"

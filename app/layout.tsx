@@ -8,11 +8,11 @@ export const viewport = {
   themeColor: "#312c51",
 };
 export const metadata = {
-  title: "Hisab • Every rupee accounted for.",
+  title: "Splitly • Every rupee accounted for.",
   description: "Personal ledgers and shared expenses",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
-  appleWebApp: { capable: true, title: "Hisab", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Splitly", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

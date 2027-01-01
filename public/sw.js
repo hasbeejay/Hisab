@@ -1,4 +1,4 @@
-const version = "hisab-v4";
+const version = "hisab-v7";
 const shell = "/hisab-shell";
 const assets = ["/offline.html", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
@@ -6,7 +6,35 @@ self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
       .open(version)
-      .then((cache) => cache.addAll(assets))
+      .then(async (cache) => {
+        await cache.addAll(assets);
+        // A first visit loads the Next chunks before this worker takes control.
+        // Warm the public shell in the same install, without a second reload.
+        try {
+          const page = await fetch("/overview", { credentials: "omit" });
+          if (
+            !page.ok ||
+            page.redirected ||
+            !page.headers.get("content-type")?.includes("text/html")
+          )
+            return;
+          const html = await page.clone().text();
+          const chunks = [
+            ...new Set(
+              Array.from(
+                html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g),
+                (m) => m[1],
+              ),
+            ),
+          ];
+          if (chunks.length) {
+            await cache.addAll(chunks);
+            await cache.put(shell, page);
+          }
+        } catch {
+          /* Retain the small offline help page on poor connections. */
+        }
+      })
       .then(() => self.skipWaiting?.()),
   ),
 );
@@ -44,11 +72,15 @@ self.addEventListener("fetch", (event) => {
         const cache = await caches.open(version);
         try {
           const response = await fetch(request);
-          if (response.ok) {
-            cache.put(request, response.clone());
+          if (
+            response.ok &&
+            !url.search &&
+            !response.redirected &&
+            url.pathname === "/overview"
+          ) {
             // Every app route serves the same client-rendered page, so one
             // saved shell can answer any offline navigation.
-            cache.put(shell, response.clone());
+            await cache.put(shell, response.clone()).catch(() => {});
           }
           return response;
         } catch {
@@ -58,7 +90,7 @@ self.addEventListener("fetch", (event) => {
             (await cache.match("/overview")) ||
             (await cache.match("/")) ||
             (await cache.match("/offline.html")) ||
-            new Response("Reconnect to open Hisab.", {
+            new Response("Reconnect to open Splitly.", {
               headers: { "Content-Type": "text/plain" },
             })
           );
@@ -67,9 +99,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  const cacheable =
-    url.pathname.startsWith("/_next/static/") ||
-    /\.(?:js|css|woff2?|png|svg|jpg|jpeg|webp|ico)$/.test(url.pathname);
+  const cacheable = url.pathname.startsWith("/_next/static/");
   if (cacheable) {
     event.respondWith(
       (async () => {
@@ -77,7 +107,8 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok)
+          await cache.put(request, response.clone()).catch(() => {});
         return response;
       })(),
     );
@@ -86,7 +117,7 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let data = {
-    title: "Hisab",
+    title: "Splitly",
     body: "You have a new ledger update.",
     url: "/notifications",
     tag: "hisab",
@@ -101,7 +132,7 @@ self.addEventListener("push", (event) => {
     }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Hisab", {
+    self.registration.showNotification(data.title || "Splitly", {
       body: data.body || "",
       icon: "/icon-192.png",
       badge: "/icon-192.png",
@@ -114,10 +145,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(
-    event.notification.data?.url || "/notifications",
-    self.location.origin,
-  ).href;
+  const target = new URL("/notifications", self.location.origin).href;
   event.waitUntil(
     (async () => {
       const clients = await self.clients.matchAll({

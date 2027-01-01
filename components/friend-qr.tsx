@@ -7,14 +7,13 @@ import { Button } from "./ui/button";
 export function FriendQR({
   profile,
   compact,
-  demo,
   scanned,
   refresh,
   addContact,
 }: {
   profile: Profile;
   compact: boolean;
-  demo: boolean;
+
   scanned: (code: string) => void;
   refresh: () => Promise<void>;
   addContact: ReactNode;
@@ -35,9 +34,9 @@ export function FriendQR({
     const timeout = setTimeout(() => show(undefined), 120000);
     return () => {
       clearTimeout(timeout);
-      if (!demo) void qrFriend("cancel", invite).catch(() => {});
+      void qrFriend("cancel", invite).catch(() => {});
     };
-  }, [invite, demo]);
+  }, [invite]);
   useEffect(() => {
     if (match) viewer.current?.showModal();
   }, [match]);
@@ -49,7 +48,7 @@ export function FriendQR({
     lock(true);
     fail("");
     try {
-      show(demo ? "demo" : (await qrFriend("show")).code);
+      show((await qrFriend("show")).code);
     } catch (err) {
       fail((err as Error).message);
     } finally {
@@ -94,14 +93,14 @@ export function FriendQR({
         {compact ? (
           <div className="panel">
             <h2>Private contact</h2>
-            <p>For someone who doesn’t use Hisab. Only you see the entries.</p>
+            <p>For someone who doesn’t use Splitly. Only you see the entries.</p>
             {addContact}
           </div>
         ) : (
           <h2>My friend QR</h2>
         )}
         <div className={compact ? "panel connect-choice" : "qr-options"}>
-          {compact && <h2>Connect on Hisab</h2>}
+          {compact && <h2>Connect on Splitly</h2>}
           <p>
             Scan a friend’s QR to sync new transactions between your accounts.
           </p>
@@ -128,13 +127,13 @@ export function FriendQR({
                 size={184}
                 marginSize={4}
                 level="M"
-                title="Hisab connection code"
+                title="Splitly connection code"
               />
               <strong>{profile.name}</strong>
               <small>
-                {demo
-                  ? "Demo QR only. Sign in to sync with a friend."
-                  : "Show only to the person you want to connect with. One scan connects both accounts. Expires in two minutes."}
+                {
+                  "Show only to the person you want to connect with. One scan connects both accounts. Expires in two minutes."
+                }
               </small>
             </div>
           )}
@@ -148,7 +147,6 @@ export function FriendQR({
       </section>
       {open && (
         <Scanner
-          demo={demo}
           own={profile.friend_code}
           close={() => set(false)}
           found={found}
@@ -157,7 +155,7 @@ export function FriendQR({
       {match && (
         <dialog
           ref={viewer}
-          aria-label="Connect on Hisab"
+          aria-label="Connect on Splitly"
           onCancel={(e) => {
             e.preventDefault();
             if (!busy) review(undefined);
@@ -191,12 +189,10 @@ export function FriendQR({
   );
 }
 function Scanner({
-  demo,
   own,
   close,
   found,
 }: {
-  demo: boolean;
   own?: string;
   close: () => void;
   found: (code: string, legacy: boolean) => void;
@@ -263,9 +259,8 @@ function Scanner({
                 result.data,
               );
             const code = match?.[2]?.toLowerCase();
-            if (demo) fail("Sign in to send friend requests.");
-            else if (!code || code === own)
-              fail("Scan another person’s Hisab QR code.");
+            if (!code || code === own)
+              fail("Scan another person’s Splitly QR code.");
             else {
               release();
               callbacks.current.close();
@@ -289,7 +284,7 @@ function Scanner({
       release();
       modal.close();
     };
-  }, [demo, own]);
+  }, [own]);
   return (
     <dialog ref={dialog} aria-label="Scan friend QR" onCancel={close}>
       <div className="heading">

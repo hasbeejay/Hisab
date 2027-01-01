@@ -27,8 +27,8 @@ test("push messages carry actor, amount, note and a stable tag", () => {
 
 test("push messages handle missing amounts and long notes", () => {
   const fallback = pushMessage({ actor_name: "", event: "" });
-  assert.equal(fallback.title, "Hisab sent an update");
-  assert.equal(fallback.body, "Open Hisab to see your updated ledger.");
+  assert.equal(fallback.title, "Splitly sent an update");
+  assert.equal(fallback.body, "Open Splitly to see your updated ledger.");
   const long = pushMessage({
     actor_name: "Sara",
     event: "added",
@@ -36,4 +36,22 @@ test("push messages handle missing amounts and long notes", () => {
   });
   assert.equal(long.body.length, 220);
   assert.equal(long.tag, "hisab");
+});
+
+test("push sender limits delivery to HTTPS browser push services", async () => {
+  const { allowedPushEndpoint: valid } = await import("../lib/push-format.ts");
+  for (const host of [
+    "fcm.googleapis.com",
+    "web.push.apple.com",
+    "updates.push.services.mozilla.com",
+  ])
+    assert.ok(valid("https://" + host + "/abc"));
+  for (const endpoint of [
+    "https://localhost/",
+    "https://fcm.googleapis.com.example.com/",
+    "http://web.push.apple.com/",
+    "https://web.push.apple.com:9000/",
+    "not a URL",
+  ])
+    assert.equal(valid(endpoint), false);
 });

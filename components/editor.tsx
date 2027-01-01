@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { keepDraft } from "../lib/drafts";
 import { PhotoPicker } from "./photo";
 import { X, Check, ReceiptText } from "lucide-react";
 import { z } from "zod";
@@ -29,14 +30,13 @@ function today() {
 export function Editor({
   mode,
   d,
-  demo,
   close,
   done,
   money,
 }: {
   mode: Mode;
   d: Data;
-  demo: boolean;
+
   close: () => void;
   done: () => void;
   money: (n: number) => string;
@@ -98,6 +98,8 @@ export function Editor({
   } catch (err) {
     preview = (err as Error).message;
   }
+  const draft =
+    !id && type === "transaction" && (d.offline || !navigator.onLine);
   const title = expense
     ? id
       ? "Edit shared bill"
@@ -105,7 +107,7 @@ export function Editor({
     : settings
       ? profile
         ? "Edit profile"
-        : "Welcome to Hisab"
+        : "Welcome to Splitly"
       : (id ? "Edit " : "Add ") + type;
   async function submit(form: HTMLFormElement, remove = false) {
     if (pending.current) return;
@@ -117,7 +119,7 @@ export function Editor({
         get = (k: string) => String(fd.get(k) ?? "").trim();
       const op = remove ? "delete" : id ? "update" : "insert";
       if (remove)
-        await save(demo, expense ? "expenses" : "transactions", op, key, {});
+        await save(expense ? "expenses" : "transactions", op, key, {});
       else if (personal) {
         const common = {
           name: nameSchema.parse(get("name")),
@@ -125,18 +127,17 @@ export function Editor({
         if (settings) {
           if (profile)
             await updateLogin(
-              demo,
               get("username"),
               String(fd.get("password") ?? ""),
               d.username,
             );
-          await save(demo, "profiles", profile ? "update" : "insert", key, {
+          await save("profiles", profile ? "update" : "insert", key, {
             ...common,
             theme: profile?.theme ?? "light",
             currency: get("currency") || profile?.currency,
           });
         } else
-          await save(demo, "contacts", op, key, {
+          await save("contacts", op, key, {
             ...common,
             avatar: photo,
             phone: get("phone") || null,
@@ -157,9 +158,17 @@ export function Editor({
           day: z.iso.date().parse(get("day")),
           ...(!id || expense ? { currency: profile!.currency } : {}),
         };
-        if (expense)
+        if (draft) {
+          keepDraft({
+            ...base,
+            id: key,
+            owner: profile!.owner_id,
+            kind,
+            contact_id: get("contact"),
+          });
+          window.dispatchEvent(new Event("hisab-draft"));
+        } else if (expense)
           await save(
-            demo,
             "expenses",
             op,
             key,
@@ -171,7 +180,7 @@ export function Editor({
             })),
           );
         else
-          await save(demo, "transactions", op, key, {
+          await save("transactions", op, key, {
             ...base,
             kind,
             contact_id: get("contact"),
@@ -226,7 +235,7 @@ export function Editor({
         <fieldset disabled={busy} hidden={!!confirm}>
           {type === "contact" && !id && (
             <small>
-              This ledger stays private. For someone who uses Hisab, scan their
+              This ledger stays private. For someone who uses Splitly, scan their
               QR in People instead.
             </small>
           )}
@@ -261,13 +270,9 @@ export function Editor({
                         <input
                           type="password"
                           name="password"
-                          disabled={demo}
+
                           minLength={8}
-                          placeholder={
-                            demo
-                              ? "Unavailable in demo"
-                              : "Leave blank to keep current"
-                          }
+                          placeholder="Leave blank to keep current"
                           autoComplete="new-password"
                         />
                       </label>
@@ -630,8 +635,10 @@ export function Editor({
                     ? "Save changes"
                     : "Save split"
                   : settings && !profile
-                    ? "Start using Hisab"
-                    : "Save " + type}
+                    ? "Start using Splitly"
+                    : draft
+                      ? "Save offline draft"
+                      : "Save " + type}
             </Button>
             {id && !personal && (
               <Button

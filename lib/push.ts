@@ -1,7 +1,8 @@
 import { db } from "./data";
 
 const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-export type PushState = "loading" | "unsupported" | "blocked" | "off" | "on";
+export type PushState =
+  "unknown" | "loading" | "unsupported" | "blocked" | "off" | "on";
 
 function supported() {
   return (
@@ -36,7 +37,16 @@ export async function pushStatus(): Promise<PushState> {
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = await reg?.pushManager.getSubscription();
-    return sub && Notification.permission === "granted" ? "on" : "off";
+    if (!db || !sub || Notification.permission !== "granted") return "off";
+    // Browser permission survives account changes and failed registrations.
+    // Only the current owner's subscriptions are visible through RLS.
+    const { data, error } = await db
+      .from("push_subscriptions")
+      .select("id")
+      .eq("endpoint", sub.endpoint)
+      .maybeSingle();
+    if (error) return "unknown";
+    return data ? "on" : "off";
   } catch {
     return "unsupported";
   }
@@ -81,7 +91,11 @@ export async function enablePush() {
 }
 
 export async function disablePush() {
-  if (!db || typeof navigator === "undefined" || !("serviceWorker" in navigator))
+  if (
+    !db ||
+    typeof navigator === "undefined" ||
+    !("serviceWorker" in navigator)
+  )
     return;
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();

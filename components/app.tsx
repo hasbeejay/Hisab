@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Preferences } from "./preferences";
 import { Install } from "./install";
 import { Friends } from "./friends";
@@ -38,12 +39,14 @@ import {
   type Data,
   type Contact,
 } from "../lib/data";
+import { Drafts } from "./drafts";
+import { draftsFor } from "../lib/drafts";
 import { disablePush } from "../lib/push";
 import { type Entry, decimal, labels, ledger } from "../lib/ledger";
-type Props = { demo: boolean; page: string; id?: string };
+type Props = { page: string; id?: string };
 
 export default function App(props: Props) {
-  const { page, demo } = props;
+  const { page } = props;
   const [data, set] = useState<Data>(),
     [error, fail] = useState("");
   const onboarding = page === "onboarding";
@@ -54,7 +57,7 @@ export default function App(props: Props) {
         .register("/sw.js")
         .catch(() => console.warn("Offline support unavailable"));
     function restore(event: PageTransitionEvent) {
-      if (event.persisted && !demo) location.reload();
+      if (event.persisted) location.reload();
     }
     const viewport = window.visualViewport;
     function fitScreen() {
@@ -73,17 +76,16 @@ export default function App(props: Props) {
     viewport?.addEventListener("resize", fitScreen);
     viewport?.addEventListener("scroll", fitScreen);
     window.addEventListener("pageshow", restore);
-    const subscription =
-      !demo && !auth
-        ? db?.auth.onAuthStateChange((event: string) => {
-            if (event === "SIGNED_OUT") {
-              clearOfflineCache();
-              location.replace("/login");
-            }
-          })
-        : undefined;
+    const subscription = !auth
+      ? db?.auth.onAuthStateChange((event: string) => {
+          if (event === "SIGNED_OUT") {
+            clearOfflineCache();
+            location.replace("/login");
+          }
+        })
+      : undefined;
     if (!auth)
-      read(demo)
+      read()
         .then((d) => {
           if (!d.profile && !onboarding) location.replace("/onboarding");
           else if (d.profile && onboarding) location.replace("/overview");
@@ -96,14 +98,14 @@ export default function App(props: Props) {
       window.removeEventListener("pageshow", restore);
       subscription?.data.subscription.unsubscribe();
     };
-  }, [auth, demo, onboarding]);
+  }, [auth, onboarding]);
   const owner = data?.profile?.owner_id;
   const last = data?.notifications
     ?.map((n) => n.created_at)
     .sort()
     .at(-1);
   useEffect(() => {
-    if (!owner || demo || !db || data?.offline) return;
+    if (!owner || !db || data?.offline) return;
     let pending = false,
       stopped = false;
     async function refresh() {
@@ -116,7 +118,7 @@ export default function App(props: Props) {
           .order("created_at", { ascending: false })
           .limit(1);
         if (!result.error && result.data?.[0]?.created_at !== last) {
-          const next = await read(false);
+          const next = await read();
           if (!stopped && next.profile?.owner_id === owner) set(next);
         }
       } catch {
@@ -134,7 +136,7 @@ export default function App(props: Props) {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, [owner, last, demo, data?.offline]);
+  }, [owner, last, data?.offline]);
   if (auth) return <Auth page={page} />;
   if (error)
     return (
@@ -159,7 +161,7 @@ export default function App(props: Props) {
       <Editor
         mode={{ type: "profile" }}
         d={data}
-        demo={demo}
+
         close={() => {}}
         done={() => location.replace("/overview")}
         money={String}
@@ -170,7 +172,7 @@ export default function App(props: Props) {
       {...props}
       d={data}
       refresh={async () => {
-        const latest = await read(demo);
+        const latest = await read();
         if (latest.profile?.owner_id === owner) set(latest);
       }}
     />
@@ -181,9 +183,9 @@ function Workspace({
   d,
   page,
   id,
-  demo,
   refresh,
 }: Props & { d: Data; refresh: () => Promise<void> }) {
+  const router = useRouter();
   const route = page + "/" + (id ?? "");
   const [previous, remember] = useState(route);
   const [archived, showArchive] = useState(false);
@@ -195,18 +197,31 @@ function Workspace({
     () => typeof navigator === "undefined" || navigator.onLine,
   );
   useEffect(() => {
+    let pending = false;
     const up = () => {
+      if (!navigator.onLine || pending || document.hidden) return;
       setOnline(true);
-      void refresh().catch(() => undefined);
+      pending = true;
+      void refresh()
+        .catch(() => undefined)
+        .finally(() => {
+          pending = false;
+        });
     };
+    // WebKit can signal connectivity before the first API request succeeds.
+    const retry = d.offline || !online;
+    const timer = retry ? window.setInterval(up, 4000) : undefined;
+    if (retry) document.addEventListener("visibilitychange", up);
     const down = () => setOnline(false);
     window.addEventListener("online", up);
     window.addEventListener("offline", down);
     return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", up);
       window.removeEventListener("online", up);
       window.removeEventListener("offline", down);
     };
-  }, [refresh]);
+  }, [refresh, d.offline, online]);
   const newest = (d.notifications ?? [])
     .filter((n) => !n.seen)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
@@ -252,7 +267,7 @@ function Workspace({
       if (saved) meta?.setAttribute("content", saved);
     };
   }, [theme]);
-  const base = demo ? "/demo/" : "/",
+  const base = "/",
     home = page === "overview",
     people = page === "people",
     activity = page === "transactions",
@@ -313,13 +328,12 @@ function Workspace({
     try {
       if (remove)
         await save(
-          demo,
           e.expense_id ? "expenses" : "transactions",
           "delete",
           e.expense_id ?? e.id,
           {},
         );
-      else await markPaid(demo, e);
+      else await markPaid(e);
       await refresh();
       notify(remove ? "Entry deleted" : "Paid and archived");
     } catch (err) {
@@ -487,16 +501,17 @@ function Workspace({
                 (d.cached_at
                   ? " from " + new Date(d.cached_at).toLocaleString()
                   : "") +
-                ". Reconnect to make changes."
-              : "You’re offline. Changes need a connection."}
+                ". New transactions can be saved as drafts."
+              : "You’re offline. Save new transactions as drafts and post when connected."}
           </div>
         )}
-        {demo && (
-          <div className="demo">
-            Demo ledger <Link href="/register">Create account</Link>
-            <Link href="/login">Log in</Link>
-          </div>
-        )}
+        <Drafts
+          data={d}
+          online={online && !d.offline}
+          money={money}
+          refresh={refresh}
+        />
+
         {contact && (
           <Link className="back-link" href={base + "people"}>
             <ArrowLeft size={16} /> People
@@ -579,7 +594,7 @@ function Workspace({
             receivableCount={[...balances.values()].filter((v) => v > 0).length}
             onCenterAction={() => {
               if (!contact) return;
-              if (n > 0 && !demo && !contact.linked_user_id) {
+              if (n > 0 && !contact.linked_user_id) {
                 fail(
                   "Connect as friends to send requests. Use Settle for private repayments.",
                 );
@@ -594,7 +609,6 @@ function Workspace({
         )}
         {page === "notifications" && (
           <Inbox
-            demo={demo}
             d={d}
             refresh={refresh}
             pay={(person, requested) =>
@@ -602,7 +616,7 @@ function Workspace({
             }
           />
         )}
-        {!demo && page === "notifications" && (
+        {page === "notifications" && (
           <Friends d={d} refresh={refresh} scanned={scanCode} />
         )}
         {account && (
@@ -622,7 +636,7 @@ function Workspace({
             </div>
             <PhotoPicker
               onPhoto={async (avatar) => {
-                await save(demo, "profiles", "update", "", { avatar });
+                await save("profiles", "update", "", { avatar });
                 await refresh();
               }}
             />
@@ -634,7 +648,6 @@ function Workspace({
         )}
         {(account || (people && !contact)) && (
           <FriendQR
-            demo={demo}
             profile={profile}
             compact={!account}
             refresh={refresh}
@@ -650,7 +663,7 @@ function Workspace({
             }}
           />
         )}
-        {!demo && (account || (people && !contact)) && (
+        {(account || (people && !contact)) && (
           <details className="connections">
             <summary>
               <UserRoundPlus size={19} />
@@ -753,25 +766,31 @@ function Workspace({
         )}
         {settings && (
           <section className="panel">
-            <Preferences demo={demo} profile={profile} refresh={refresh} />
-            {!demo && <Install />}
+            <Preferences profile={profile} refresh={refresh} />
+            <Install />
             <button
               className="row"
               onClick={async () => {
-                if (!demo) {
-                  await disablePush().catch(() => undefined);
-                  clearOfflineCache();
-                  const { error } = await db!.auth.signOut();
-                  if (error) {
-                    fail(error.message);
-                    return;
-                  }
-                } else sessionStorage.removeItem("hisab-demo-v1");
+                if (
+                  profile.owner_id &&
+                  draftsFor(profile.owner_id).length &&
+                  !window.confirm(
+                    "Sign out and erase unposted drafts on this device?",
+                  )
+                )
+                  return;
+                await disablePush().catch(() => undefined);
+                clearOfflineCache();
+                const { error } = await db!.auth.signOut();
+                if (error) {
+                  fail(error.message);
+                  return;
+                }
                 location.replace("/");
               }}
             >
               <LogOut />
-              {demo ? "Clear demo and exit" : "Sign out"}
+              Sign out
             </button>
           </section>
         )}
@@ -785,7 +804,7 @@ function Workspace({
           }
           onClick={() =>
             !active.length && !contact
-              ? location.assign(base + "people")
+              ? router.push("/people")
               : create("transaction")
           }
         >
@@ -810,7 +829,6 @@ function Workspace({
       (mode.type === "settle" || mode.type === "request") &&
       settling ? (
         <Settlement
-          demo={demo}
           person={settling}
           request={mode.type === "request"}
           requested={mode.requested}
@@ -827,7 +845,7 @@ function Workspace({
         mode && (
           <Editor
             mode={mode}
-            demo={demo}
+
             d={{ ...d, profile: { ...profile, theme } }}
             money={money}
             close={() => open(null)}
