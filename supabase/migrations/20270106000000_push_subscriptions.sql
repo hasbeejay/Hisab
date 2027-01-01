@@ -16,6 +16,9 @@ create index if not exists push_subscriptions_owner on public.push_subscriptions
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from public,anon,authenticated;
 grant select,insert,update,delete on public.push_subscriptions to authenticated;
+-- The server push routes use the hosted service-role key (bypasses RLS). The
+-- hosted project does not grant it public table privileges by default.
+grant select,insert,update,delete on public.push_subscriptions to service_role;
 
 drop policy if exists own_push on public.push_subscriptions;
 create policy own_push on public.push_subscriptions for all to authenticated

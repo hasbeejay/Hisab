@@ -59,4 +59,17 @@ begin
    raise exception 'Invalid subscription accepted';
  exception when check_violation then null; end;
 end $$;
+
+-- The server push sender reads/deletes subscriptions as service_role.
+set local role service_role;
+do $$
+begin
+ if (select count(*) from public.push_subscriptions)<>1 then
+   raise exception 'service_role cannot read subscriptions';
+ end if;
+ delete from public.push_subscriptions;
+ if exists(select from public.push_subscriptions) then
+   raise exception 'service_role cannot delete subscriptions';
+ end if;
+end $$;
 rollback;
