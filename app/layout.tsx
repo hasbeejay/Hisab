@@ -1,0 +1,23 @@
+import "./global.css";
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#087657",
+};
+export const metadata = {
+  title: "Hisab • Every rupee accounted for.",
+  description: "Personal ledgers and shared expenses",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
+  appleWebApp: { capable: true, title: "Hisab", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

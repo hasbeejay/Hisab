@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { minor, ledger, split, settle, signed } from "../lib/ledger.ts";
+test("exact minor units", () => {
+  assert.equal(minor("1.15"), 115);
+  assert.throws(() => minor("1.005"));
+});
+test("sign conventions", () =>
+  assert.deepEqual(
+    ["lent", "borrowed", "paid", "covered", "received", "repaid"].map((kind) =>
+      signed({ kind, amount: 1 }),
+    ),
+    [1, -1, 1, -1, -1, 1],
+  ));
+test("chronological balances and separate payables", () => {
+  const rows = ["lent", "received", "borrowed"].map((kind, i) => ({
+    kind,
+    id: String(i),
+    day: String(i),
+    amount: 10 - i,
+    contact_id: i === 2 ? "b" : "a",
+  }));
+  const l = ledger(rows.reverse());
+  assert.equal(l.running.get("0"), 10);
+  assert.equal(l.due, 1);
+  assert.equal(l.owe, 8);
+  assert.equal(ledger(rows.slice(1)).owe, 0);
+});
+test("meal and remainder", () => {
+  const ids = ["me", "a", "b", "c"];
+  assert.deepEqual(
+    split(240000, ids, "me").map((x) => x.change),
+    [0, 60000, 60000, 60000],
+  );
+  assert.equal(split(101, ids, "a")[1].change, -26);
+  assert.throws(() => split(100, ids, "me", [10, 10, 10, 10]));
+  assert.equal(split(100, ids, "b", [40, 20, 30, 10])[2].change, -40);
+});
+test("settlement", () => {
+  assert.deepEqual(settle(-50, 20), { kind: "repaid", after: -30 });
+  assert.equal(settle(50, 50).after, 0);
+  assert.throws(() => settle(10, 11));
+});
