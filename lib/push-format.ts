@@ -27,7 +27,7 @@ export function formatMinor(amount: number, currency?: string | null) {
 }
 
 export function pushMessage(notification: PushSubject): PushPayload {
-  const actor = (notification.actor_name ?? "Splitly").trim() || "Splitly";
+  const actor = (notification.actor_name ?? "YaraPay").trim() || "YaraPay";
   const event = (notification.event ?? "").trim() || "sent an update";
   const amount =
     notification.amount !== null &&
@@ -41,7 +41,7 @@ export function pushMessage(notification: PushSubject): PushPayload {
     .join(" · ");
   return {
     title: (actor + " " + event).slice(0, 90),
-    body: (extra || "Open Splitly to see your updated ledger.").slice(0, 220),
+    body: (extra || "Open YaraPay to see your updated ledger.").slice(0, 220),
     url: "/notifications",
     tag: notification.id ?? "hisab",
   };

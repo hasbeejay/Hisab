@@ -93,14 +93,14 @@ export function FriendQR({
         {compact ? (
           <div className="panel">
             <h2>Private contact</h2>
-            <p>For someone who doesn’t use Splitly. Only you see the entries.</p>
+            <p>For someone who doesn’t use YaraPay. Only you see the entries.</p>
             {addContact}
           </div>
         ) : (
           <h2>My friend QR</h2>
         )}
         <div className={compact ? "panel connect-choice" : "qr-options"}>
-          {compact && <h2>Connect on Splitly</h2>}
+          {compact && <h2>Connect on YaraPay</h2>}
           <p>
             Scan a friend’s QR to sync new transactions between your accounts.
           </p>
@@ -123,11 +123,11 @@ export function FriendQR({
           {invite && (
             <div className="invite">
               <QRCodeSVG
-                value={"hisab:connect:" + invite}
+                value={"yarapay:connect:" + invite}
                 size={184}
                 marginSize={4}
                 level="M"
-                title="Splitly connection code"
+                title="YaraPay connection code"
               />
               <strong>{profile.name}</strong>
               <small>
@@ -155,7 +155,7 @@ export function FriendQR({
       {match && (
         <dialog
           ref={viewer}
-          aria-label="Connect on Splitly"
+          aria-label="Connect on YaraPay"
           onCancel={(e) => {
             e.preventDefault();
             if (!busy) review(undefined);
@@ -255,12 +255,12 @@ function Scanner({
           );
           if (result) {
             const match =
-              /^hisab:(friend|connect):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(
+              /^(?:yarapay|hisab):(friend|connect):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(
                 result.data,
               );
             const code = match?.[2]?.toLowerCase();
             if (!code || code === own)
-              fail("Scan another person’s Splitly QR code.");
+              fail("Scan another person’s YaraPay QR code.");
             else {
               release();
               callbacks.current.close();

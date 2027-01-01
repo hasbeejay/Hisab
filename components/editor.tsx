@@ -107,7 +107,7 @@ export function Editor({
     : settings
       ? profile
         ? "Edit profile"
-        : "Welcome to Splitly"
+        : "Welcome to YaraPay"
       : (id ? "Edit " : "Add ") + type;
   async function submit(form: HTMLFormElement, remove = false) {
     if (pending.current) return;
@@ -235,7 +235,7 @@ export function Editor({
         <fieldset disabled={busy} hidden={!!confirm}>
           {type === "contact" && !id && (
             <small>
-              This ledger stays private. For someone who uses Splitly, scan their
+              This ledger stays private. For someone who uses YaraPay, scan their
               QR in People instead.
             </small>
           )}
@@ -635,7 +635,7 @@ export function Editor({
                     ? "Save changes"
                     : "Save split"
                   : settings && !profile
-                    ? "Start using Splitly"
+                    ? "Start using YaraPay"
                     : draft
                       ? "Save offline draft"
                       : "Save " + type}

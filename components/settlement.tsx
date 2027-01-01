@@ -206,7 +206,7 @@ export function Settlement({
             </strong>
             <small>
               Only record money {paying ? "already sent" : "already received"}.
-              Splitly does not move funds.
+              YaraPay does not move funds.
               {connected ? " Your friend will receive the breakdown." : ""}
             </small>
           </>

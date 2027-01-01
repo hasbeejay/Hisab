@@ -27,8 +27,8 @@ test("push messages carry actor, amount, note and a stable tag", () => {
 
 test("push messages handle missing amounts and long notes", () => {
   const fallback = pushMessage({ actor_name: "", event: "" });
-  assert.equal(fallback.title, "Splitly sent an update");
-  assert.equal(fallback.body, "Open Splitly to see your updated ledger.");
+  assert.equal(fallback.title, "YaraPay sent an update");
+  assert.equal(fallback.body, "Open YaraPay to see your updated ledger.");
   const long = pushMessage({
     actor_name: "Sara",
     event: "added",

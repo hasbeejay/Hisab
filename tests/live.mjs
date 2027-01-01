@@ -65,15 +65,15 @@ async function account(name) {
   await page.locator("form button").last().click();
   await page.waitForURL("**/onboarding");
   await page.fill("[name=name]", name);
-  await page.getByText("Start using Splitly").click();
+  await page.getByText("Start using YaraPay").click();
   await page.waitForURL("**/overview");
   await page.goto(origin + "/people");
   await page.getByText("Show my QR").waitFor();
   return Object.assign(entry, { page });
 }
 try {
-  const a = await account("Splitly QA Alice"),
-    b = await account("Splitly QA Bob");
+  const a = await account("YaraPay QA Alice"),
+    b = await account("YaraPay QA Bob");
   console.log("Both mobile browser logins passed");
   await a.page.getByText("Show my QR").click();
   const png = await a.page.locator(".invite svg").screenshot();
@@ -220,7 +220,7 @@ try {
     console.log("Browser received the Web Push test");
     const context = b.page.context();
     await b.page.close();
-    // Replay the original request into the local handler with no Splitly tab open.
+    // Replay the original request into the local handler with no YaraPay tab open.
     const replay = await fetch(origin + "/api/push/notify", {
       method: "POST",
       headers: {
@@ -243,7 +243,7 @@ try {
     }, request.id);
     assert.equal(delivered?.url, "/notifications");
     assert.match(delivered.body, /4,000/);
-    console.log("Request push received with Splitly tab closed");
+    console.log("Request push received with YaraPay tab closed");
   }
 } finally {
   await Promise.allSettled(contexts.map((ctx) => ctx.close()));

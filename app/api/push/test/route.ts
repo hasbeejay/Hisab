@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     if (!user)
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     const result = await sendPushToOwner(user.id, {
-      title: "Splitly test notification",
+      title: "YaraPay test notification",
       body: "Push notifications work on this device. You’ll be alerted about requests and payments.",
       url: "/notifications",
       tag: "hisab-test",

@@ -1,14 +1,14 @@
-# Splitly
+# YaraPay
 
 Every rupee accounted for.
 
-Splitly tracks personal loans, payments on behalf of others, shared bills and repayments. It does not move funds.
+YaraPay tracks personal loans, payments on behalf of others, shared bills and repayments. It does not move funds.
 
 ## Install on a phone
 
 Deploy the production Next build over HTTPS with Supabase configured. Share the site URL.
 
-- Tap **Install Splitly** on the landing page, or in App settings. The app uses the browser install prompt when available and shows manual steps otherwise.
+- Tap **Install YaraPay** on the landing page, or in App settings. The app uses the browser install prompt when available and shows manual steps otherwise.
 - [iPhone instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) use Safari → Share → Add to Home Screen → Open as Web App → Add.
 - [Android instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) use Chrome → Menu → Add to Home screen → Install.
 - Launch from the icon. Sign in if prompted. Returning sessions start at Overview. After the app loads online, the service worker keeps the app shell and static assets, and the last live ledger is cached on the device for read-only offline viewing. While offline, add a transaction for an existing contact and choose **Save offline draft**. Review it after reconnecting and choose **Post entry** or **Discard**. Unposted drafts do not affect balances or send notifications. Other changes, including settlements and shared bills, require a connection. Opening the app or a link while offline shows the saved shell and last synced ledger with an offline banner.
@@ -37,7 +37,7 @@ Visit http://localhost:3000 and sign in with a Supabase account. Use the checked
 
 ## Friends and notifications
 
-For an existing Splitly database, run ./Apply-Hisab-Updates.command (or apply pending migrations in order through 20270106000000_push_subscriptions.sql via the Supabase CLI or SQL editor).
+For an existing YaraPay database, run ./Apply-Hisab-Updates.command (or apply pending migrations in order through 20270106000000_push_subscriptions.sql via the Supabase CLI or SQL editor).
 
 1. Register two accounts at /register in separate browser profiles. Complete onboarding using the same currency. Each account gets a random friend code.
 2. In People, open Friends & requests, copy your code and give it privately to your friend. They paste it in People and send a request. Accept from People or the bell. You can decline or cancel pending requests.
@@ -61,7 +61,7 @@ On a supported phone or browser (installed PWA on iOS 16.4+ and Android; desktop
 
 ## Requests and settlements
 
-Open a friend’s ledger and tap the center card. You request sends a note without changing balances. You pay records a payment already sent outside Splitly. Enter a bank or payment method, an optional message and the amount. Use Settle to record money received. Connected accounts get a notification with a snapshot showing the two obligations, offset, net amount, payment and remainder. Open an incoming request to record a partial or full payment. Each confirmed payment creates one ledger entry per friend. An existing payment notification never needs to be recorded again.
+Open a friend’s ledger and tap the center card. You request sends a note without changing balances. You pay records a payment already sent outside YaraPay. Enter a bank or payment method, an optional message and the amount. Use Settle to record money received. Connected accounts get a notification with a snapshot showing the two obligations, offset, net amount, payment and remainder. Open an incoming request to record a partial or full payment. Each confirmed payment creates one ledger entry per friend. An existing payment notification never needs to be recorded again.
 
 App settings holds theme, font, installation and notification controls. Notifications appear in the in-app inbox and, when enabled on a device, as Web Push alerts.
 
@@ -71,7 +71,7 @@ Choose Add contact in People for a private ledger. To connect accounts of the sa
 
 Activity includes a Shared expenses tab. Settings offers Light and Dark themes, System, Nunito and Classic serif font options, and About. Live preferences persist on the account. The Nunito font is locally packaged under the SIL Open Font License in node_modules/@fontsource-variable/nunito/LICENSE.
 
-Swipe left to archive a paid entry. Splitly records the lesser of its amount and the outstanding net in that direction. Already settled items and repayments are only archived. The original and any generated repayment remain in the ledger and appear in Archive. Swipe right to confirm deletion of an entry you created. Removing a shared bill affects all of its entries. The row menu provides both actions without swiping.
+Swipe left to archive a paid entry. YaraPay records the lesser of its amount and the outstanding net in that direction. Already settled items and repayments are only archived. The original and any generated repayment remain in the ledger and appear in Archive. Swipe right to confirm deletion of an entry you created. Removing a shared bill affects all of its entries. The row menu provides both actions without swiping.
 
 ## Architecture and behavior
 

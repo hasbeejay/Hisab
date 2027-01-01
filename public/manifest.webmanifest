@@ -1,6 +1,6 @@
 {
-  "name": "Splitly",
-  "short_name": "Splitly",
+  "name": "YaraPay",
+  "short_name": "YaraPay",
   "display": "standalone",
   "start_url": "/overview",
   "background_color": "#f8f4f0",

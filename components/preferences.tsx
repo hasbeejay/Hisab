@@ -94,12 +94,12 @@ export function Preferences({
     push === "unknown"
       ? "Could not check this device. Reconnect and reopen settings."
       : push === "unsupported"
-        ? "Push notifications need the installed Splitly app on a supported phone or browser."
+        ? "Push notifications need the installed YaraPay app on a supported phone or browser."
         : push === "blocked"
-          ? "Notifications are blocked. Allow them for Splitly in your browser or system settings, then try again."
+          ? "Notifications are blocked. Allow them for YaraPay in your browser or system settings, then try again."
           : push === "on"
-            ? "This device receives alerts about requests, payments and shared bills even when Splitly is closed."
-            : "Get notified about requests and payments even when Splitly isn’t open. On iPhone, add Splitly to your Home Screen first.";
+            ? "This device receives alerts about requests, payments and shared bills even when YaraPay is closed."
+            : "Get notified about requests and payments even when YaraPay isn’t open. On iPhone, add YaraPay to your Home Screen first.";
   return (
     <>
       <div className="row preference">
@@ -197,11 +197,11 @@ export function Preferences({
       <details className="about">
         <summary>
           <Info />
-          About Splitly
+          About YaraPay
         </summary>
         <h2>Every rupee accounted for.</h2>
         <p>
-          Track loans, shared bills and repayments. Splitly records what you paid
+          Track loans, shared bills and repayments. YaraPay records what you paid
           and received. It never moves money.
         </p>
         <p>

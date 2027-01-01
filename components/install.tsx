@@ -74,11 +74,11 @@ export function Install({ compact = false }: { compact?: boolean }) {
     <>
       <button className={compact ? "install-link" : "row"} onClick={install}>
         <Download />
-        Install Splitly
+        Install YaraPay
       </button>
-      <dialog ref={dialog} className="install-guide" aria-label="Install Splitly">
+      <dialog ref={dialog} className="install-guide" aria-label="Install YaraPay">
         <div className="heading">
-          <h2>Add Splitly to Home Screen</h2>
+          <h2>Add YaraPay to Home Screen</h2>
           <Button
             variant="ghost"
             aria-label="Close"
@@ -110,7 +110,7 @@ export function Install({ compact = false }: { compact?: boolean }) {
           </section>
         )}
         <p>
-          Launch Splitly from the new icon. Sign in if prompted. Offline drafts
+          Launch YaraPay from the new icon. Sign in if prompted. Offline drafts
           stay on this device until you reconnect and post them.
         </p>
       </dialog>

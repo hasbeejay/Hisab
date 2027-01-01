@@ -232,7 +232,7 @@ test("push notifications render and open the inbox", async () => {
       text: () => "Fallback message",
     },
   });
-  assert.equal(w.shown[1].title, "Splitly");
+  assert.equal(w.shown[1].title, "YaraPay");
   assert.equal(w.shown[1].options.body, "Fallback message");
 });
 

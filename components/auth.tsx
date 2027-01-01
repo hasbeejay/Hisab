@@ -2,17 +2,15 @@ import { loginIdentifier } from "../lib/identity";
 import Link from "next/link";
 import { Install } from "./install";
 import { useState } from "react";
-import { ArrowRight, ChartNoAxesColumn } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "./ui/button";
 import { db } from "../lib/data";
 import { z } from "zod";
 export function Brand() {
   return (
     <div className="brand">
-      <i>
-        <ChartNoAxesColumn size={25} strokeWidth={3} />
-      </i>
-      Splitly
+      <i aria-hidden="true" />
+      <span>Yara<span className="brand-pay">Pay</span></span>
     </div>
   );
 }

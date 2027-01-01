@@ -1,4 +1,4 @@
-# Splitly implementation plan
+# YaraPay implementation plan
 1. Bootstrap strict Next App Router, Tailwind and shared controls. Use URL paths for every workspace view. (done)
 2. Define the Postgres trust boundary with owner policies, composite keys, audit triggers, derived summaries and atomic split writes. (done)
 3. Connect Supabase Auth, recovery and profile setup. Use authenticated ledgers only. (done)

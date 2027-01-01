@@ -1,4 +1,4 @@
-const version = "hisab-v7";
+const version = "hisab-v8";
 const shell = "/hisab-shell";
 const assets = ["/offline.html", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
@@ -90,7 +90,7 @@ self.addEventListener("fetch", (event) => {
             (await cache.match("/overview")) ||
             (await cache.match("/")) ||
             (await cache.match("/offline.html")) ||
-            new Response("Reconnect to open Splitly.", {
+            new Response("Reconnect to open YaraPay.", {
               headers: { "Content-Type": "text/plain" },
             })
           );
@@ -117,7 +117,7 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let data = {
-    title: "Splitly",
+    title: "YaraPay",
     body: "You have a new ledger update.",
     url: "/notifications",
     tag: "hisab",
@@ -132,7 +132,7 @@ self.addEventListener("push", (event) => {
     }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Splitly", {
+    self.registration.showNotification(data.title || "YaraPay", {
       body: data.body || "",
       icon: "/icon-192.png",
       badge: "/icon-192.png",

@@ -9,7 +9,7 @@ test("install guide, security headers and standalone mode", async ({
   expect(response?.headers()["content-security-policy"]).toContain(
     "frame-ancestors 'none'",
   );
-  const install = page.getByRole("button", { name: "Install Splitly" });
+  const install = page.getByRole("button", { name: "Install YaraPay" });
   await install.click();
   await expect(page.getByRole("dialog")).toContainText("Home Screen");
   await page.addInitScript(() =>

@@ -8,11 +8,11 @@ export const viewport = {
   themeColor: "#312c51",
 };
 export const metadata = {
-  title: "Splitly • Every rupee accounted for.",
-  description: "Personal ledgers and shared expenses",
+  title: "YaraPay • Every rupee accounted for.",
+  description: "Split bills, track loans and settle up with friends.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
-  appleWebApp: { capable: true, title: "Splitly", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "YaraPay", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
