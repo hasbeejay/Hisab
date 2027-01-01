@@ -6,5 +6,6 @@ node_modules/
 supabase/.temp/
 next-env.d.ts
 .next-*/
+.netlify/
 test-results/
 playwright-report/
