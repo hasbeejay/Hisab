@@ -30,7 +30,7 @@ function Metric({
       <strong className={positive ? "green" : "red"}>
         {hidden ? "••••" : money(value)}
       </strong>
-      {count !== undefined && <small>{count} contacts</small>}
+      {count !== undefined && <small>{count} {count === 1 ? "contact" : "contacts"}</small>}
     </section>
   );
 }

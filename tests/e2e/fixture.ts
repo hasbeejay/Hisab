@@ -126,8 +126,14 @@ function sample(): Data {
   };
 }
 
-export async function setupLedger(page: Page) {
+export async function setupLedger(page: Page, empty = false) {
   const d = sample();
+  if (empty) {
+    d.contacts = [];
+    d.transactions = [];
+    d.notifications = [];
+    if (d.profile) d.profile.theme = "dark";
+  }
   function save(
     table: "profiles" | "transactions" | "expenses" | "contacts",
     op: Action,

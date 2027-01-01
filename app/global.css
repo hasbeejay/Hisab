@@ -927,9 +927,7 @@ a {
   .page-overview .intro .actions:has(.mobile-split) > .primary {
     display: none;
   }
-  .page-overview .intro {
-    margin-block: 15px;
-  }
+
   .page-overview .intro .actions > .outline-btn {
     flex: 1;
   }
@@ -1847,9 +1845,7 @@ select:disabled {
   .page-overview .intro .actions button {
     white-space: nowrap;
   }
-  .page-overview .intro p {
-    font-size: 12px;
-  }
+
   .page-overview .intro .actions:empty {
     display: none;
   }
@@ -2042,21 +2038,19 @@ select:disabled {
   .people-actions .panel {
     padding: 16px;
   }
-  .people-actions > .panel:first-child {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 8px;
-    align-items: center;
-  }
   .people-actions > .panel:first-child button {
-    grid-column: 2;
-    grid-row: 1/3;
-    font-size: 13px;
-    padding-inline: 12px;
-    white-space: normal;
+    width: 100%;
   }
-  .people-actions > .panel:first-child p {
+  .people-actions .panel > h2,
+  .friend-qr > h2 {
     margin: 0;
+    min-height: 0;
+  }
+  .friend-qr {
+    text-align: left;
+    align-items: stretch;
+    padding: 16px;
+    gap: 0;
   }
   .people-actions p,
   .qr-options p {
@@ -2135,3 +2129,46 @@ select:disabled {
 .draft-panel p, .draft-panel small { color: var(--sub); font-size: 14px; margin: 6px 0; }
 .draft-panel article { padding-top: 12px; border-top: 1px solid var(--edge); margin-top: 12px; }
 .draft-panel article div { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+.profile-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0 0 14px;
+}
+.profile-actions .photo-picker { padding: 0; }
+.profile-actions .photo-picker label {
+  width: 100%;
+  justify-content: center;
+  font-weight: 600;
+  margin: 0;
+}
+.profile-card > a.row { border-top: 1px solid var(--line); }
+
+@media (max-width: 780px) {
+  .profile-card > a.row { min-height: 54px; }
+  .shell :is(.profile-actions, .people-actions, .qr-options, .intro:not(.personal) .actions) :is(button, .photo-picker label) {
+    min-height: 44px;
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: center;
+    padding: 10px 8px;
+    gap: 6px;
+  }
+  .shell :is(.intro, .people-actions, .qr-options) p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .shell .intro .actions { align-items: stretch; }
+  .shell .activity-tabs a { font-weight: 600; line-height: 1.3; }
+  .shell .empty { font-size: 14px; }
+  body:has(#nl-badge-frame:not([hidden])) .shell {
+    padding-bottom: calc(114px + max(58px, var(--safe-bottom)));
+  }
+  body:has(#nl-badge-frame:not([hidden])) .bottom {
+    bottom: max(68px, calc(10px + var(--safe-bottom)));
+  }
+}
+@media (max-width: 400px) {
+  .page-transactions .intro .actions svg, .profile-actions svg { display: none; }
+}

@@ -93,7 +93,7 @@ export function FriendQR({
         {compact ? (
           <div className="panel">
             <h2>Private contact</h2>
-            <p>For someone who doesn’t use YaraPay. Only you see the entries.</p>
+            <p>Only you can see this ledger.</p>
             {addContact}
           </div>
         ) : (
@@ -101,9 +101,7 @@ export function FriendQR({
         )}
         <div className={compact ? "panel connect-choice" : "qr-options"}>
           {compact && <h2>Connect on YaraPay</h2>}
-          <p>
-            Scan a friend’s QR to sync new transactions between your accounts.
-          </p>
+          <p>Scan a friend’s QR code to share a ledger.</p>
           <div className="actions">
             <Button
               disabled={busy}

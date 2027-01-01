@@ -399,13 +399,13 @@ function Workspace({
   const addEntry = (
     <Button onClick={() => create("transaction")}>
       <Plus />
-      {active.length || contact ? "Add transaction" : "Add first contact"}
+      Add transaction
     </Button>
   );
   const splitBill = (
     <Button variant="outline" onClick={() => create("expense")}>
       <ReceiptText />
-      {active.length ? "Split bill" : "Add a person to split bills"}
+      Split bill
     </Button>
   );
   const directory = (
@@ -555,9 +555,9 @@ function Workspace({
                     : expenses
                       ? "Divide a bill and record everyone’s share."
                       : activity
-                        ? "Search and manage your ledger."
+                        ? "Search and manage your transactions."
                         : people
-                          ? "Your personal contact ledgers."
+                          ? "Manage your contacts and shared ledgers."
                           : ""}
               </p>
             </div>
@@ -573,8 +573,9 @@ function Workspace({
                 )}
               </>
             )}
-            {(contact || activity) && addEntry}
-            {(activity || expenses || (home && !!active.length)) && splitBill}
+            {(contact || (activity && !!active.length)) && addEntry}
+            {(activity || expenses) && !active.length && addPerson}
+            {!!active.length && (activity || expenses || home) && splitBill}
           </div>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -620,7 +621,7 @@ function Workspace({
           <Friends d={d} refresh={refresh} scanned={scanCode} />
         )}
         {account && (
-          <section className="panel">
+          <section className="panel profile-card">
             <div className="row">
               <Avatar user={profile} />
               <div className="grow">
@@ -630,16 +631,18 @@ function Workspace({
                   {profile.currency}
                 </small>
               </div>
+            </div>
+            <div className="profile-actions">
               <Button variant="outline" onClick={() => create("profile")}>
                 Edit profile
               </Button>
+              <PhotoPicker
+                onPhoto={async (avatar) => {
+                  await save("profiles", "update", "", { avatar });
+                  await refresh();
+                }}
+              />
             </div>
-            <PhotoPicker
-              onPhoto={async (avatar) => {
-                await save("profiles", "update", "", { avatar });
-                await refresh();
-              }}
-            />
             <Link className="row" href={base + "settings"}>
               <Settings />
               App settings

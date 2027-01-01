@@ -137,3 +137,47 @@ test("first visit caches ledger and posts offline draft once after review", asyn
   await expect(post).toHaveCount(0);
   expect(transactions).toHaveLength(1);
 });
+
+test("new accounts have aligned mobile actions and a clear navigation bar", async ({
+  page,
+}, testInfo) => {
+  await setupLedger(page, true);
+  for (const width of [428, 320]) {
+    await page.setViewportSize({ width, height: 926 });
+    for (const route of ["overview", "people", "transactions", "profile"]) {
+      await page.goto("/" + route);
+      await expect(page.locator(".shell")).toBeVisible();
+      await page.evaluate(() => {
+        const frame = document.createElement("iframe");
+        frame.id = "nl-badge-frame";
+        frame.style.cssText =
+          "position:fixed;bottom:0;right:0;width:202px;height:64px";
+        document.body.append(frame);
+      });
+      const nav = await page.locator(".bottom").boundingBox();
+      expect(nav!.y + nav!.height).toBeLessThanOrEqual(862);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+      ).toBeLessThanOrEqual(1);
+      if (route === "transactions") {
+        await expect(page.locator(".intro .actions button")).toHaveCount(1);
+        await expect(page.locator(".intro .actions button")).toHaveText(
+          "Add contact",
+        );
+      }
+      const controls = page.locator(
+        ".profile-actions button,.profile-actions label,.people-actions button,.qr-options button,.intro .actions button",
+      );
+      for (const control of await controls.all()) {
+        expect((await control.boundingBox())!.height).toBeCloseTo(44, 0);
+      }
+      if (width === 428 && testInfo.project.name === "iphone")
+        await page.screenshot({
+          path: testInfo.outputPath(route + ".png"),
+          scale: "css",
+        });
+    }
+  }
+});

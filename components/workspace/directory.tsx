@@ -47,7 +47,9 @@ export function Directory({
             View all <ArrowRight />
           </Link>
         ) : (
-          <small>{list.length} people</small>
+          <small>
+            {list.length} {list.length === 1 ? "person" : "people"}
+          </small>
         )}
       </div>
       {!list.length && (
