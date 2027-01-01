@@ -2114,3 +2114,42 @@ select:disabled {
     display: none;
   }
 }
+.push-hint {
+  margin: -6px 0 10px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.push-msg {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.push-msg[role="alert"] {
+  color: var(--neg);
+}
+.push-toggle {
+  white-space: nowrap;
+}
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 550;
+}
+@media (max-width: 780px) {
+  .panel .row > button.push-toggle {
+    padding: 10px 14px;
+    min-height: 44px;
+  }
+}

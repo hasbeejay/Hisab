@@ -1,6 +1,14 @@
-import { useState } from "react";
-import { Info, Moon, Sun, Type } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BellRing, Info, Moon, Send, Sun, Type } from "lucide-react";
 import { save, type Profile } from "../lib/data";
+import {
+  disablePush,
+  enablePush,
+  pushStatus,
+  sendTestPush,
+  type PushState,
+} from "../lib/push";
+import { Button } from "./ui/button";
 
 export function Preferences({
   profile,
@@ -13,6 +21,25 @@ export function Preferences({
 }) {
   const [busy, setBusy] = useState(false),
     [error, fail] = useState("");
+  const [push, setPush] = useState<PushState>("loading");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState("");
+  const [pushError, setPushError] = useState("");
+  useEffect(() => {
+    if (demo) return;
+    let active = true;
+    pushStatus()
+      .then((state) => {
+        if (active) setPush(state);
+      })
+      .catch(() => {
+        if (active) setPush("unsupported");
+      });
+    return () => {
+      active = false;
+    };
+  }, [demo]);
+
   async function update(change: { theme?: string; font?: string }) {
     if (busy) return;
     setBusy(true);
@@ -26,6 +53,53 @@ export function Preferences({
       setBusy(false);
     }
   }
+
+  async function togglePush() {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPushNote("");
+    setPushError("");
+    try {
+      if (push === "on") {
+        await disablePush();
+        setPush(await pushStatus());
+        setPushNote("Push notifications are off for this device.");
+      } else {
+        await enablePush();
+        setPush(await pushStatus());
+        setPushNote("Push notifications are on for this device.");
+      }
+    } catch (err) {
+      setPushError((err as Error).message);
+      setPush(await pushStatus().catch(() => "unsupported" as const));
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function testPush() {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPushNote("");
+    setPushError("");
+    try {
+      await sendTestPush();
+      setPushNote("Test notification sent. Check your device.");
+    } catch (err) {
+      setPushError((err as Error).message);
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  const pushHint =
+    push === "unsupported"
+      ? "Push notifications need the installed Hisab app on a supported phone or browser."
+      : push === "blocked"
+        ? "Notifications are blocked. Allow them for Hisab in your browser or system settings, then try again."
+        : push === "on"
+          ? "This device receives alerts about requests, payments and shared bills even when Hisab is closed."
+          : "Get notified about requests and payments even when Hisab isn’t open. On iPhone, add Hisab to your Home Screen first.";
   return (
     <>
       <div className="row preference">
@@ -68,6 +142,61 @@ export function Preferences({
           <option value="serif">Classic serif</option>
         </select>
       </label>
+      {!demo && (
+        <>
+          <div className="row preference">
+            <strong>
+              <BellRing />
+              Push notifications
+            </strong>
+            <Button
+              className="push-toggle"
+              variant="outline"
+              type="button"
+              disabled={
+                pushBusy ||
+                push === "loading" ||
+                push === "unsupported" ||
+                push === "blocked"
+              }
+              onClick={togglePush}
+            >
+              {pushBusy
+                ? "Working…"
+                : push === "loading"
+                  ? "Checking…"
+                  : push === "on"
+                    ? "Turn off"
+                    : "Enable"}
+            </Button>
+          </div>
+          <p className="push-hint">{pushHint}</p>
+          {push === "on" && (
+            <div className="row preference">
+              <strong>
+                <Send />
+                Test notification
+              </strong>
+              <Button
+                variant="ghost"
+                type="button"
+                disabled={pushBusy}
+                onClick={testPush}
+              >
+                Send test
+              </Button>
+            </div>
+          )}
+          {(pushNote || pushError) && (
+            <p
+              className="push-msg"
+              role={pushError ? "alert" : "status"}
+            >
+              {pushError || pushNote}
+            </p>
+          )}
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
       <details className="about">
         <summary>

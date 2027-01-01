@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser end-to-end tests
+        run: npm run test:e2e
+        env:
+          CI: "1"
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hisab_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: hisab_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap minimal Supabase Auth schema
+        run: psql -v ON_ERROR_STOP=1 -f tests/bootstrap-auth.sql
+      - name: Apply migrations in order
+        run: |
+          for file in supabase/migrations/*.sql; do
+            psql -v ON_ERROR_STOP=1 --single-transaction -f "$file"
+          done
+      - name: Run SQL authorization and ledger suites
+        run: |
+          for file in tests/integration.sql tests/friends.sql tests/archive.sql tests/settlements.sql tests/qr.sql tests/push.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$file"
+          done

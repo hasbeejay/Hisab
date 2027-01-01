@@ -5,94 +5,43 @@ import { Install } from "./install";
 import { Friends } from "./friends";
 import { Inbox, Settlement } from "./settlement";
 import { PhotoPicker } from "./photo";
-import { Bell } from "lucide-react";
+import { Bell, WifiOff } from "lucide-react";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
-  LayoutDashboard,
-  UsersRound,
-  ArrowLeftRight,
-  ReceiptText,
   Settings,
   Plus,
   UserRoundPlus,
-  UserRound,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowRight,
-  ChevronRight,
   Eye,
   EyeOff,
   Search,
-  Utensils,
-  Car,
-  ShoppingBag,
-  Plane,
-  Popcorn,
-  HandCoins,
-  Banknote,
-  Ellipsis,
+  ReceiptText,
   LogOut,
   Scale,
   ArrowLeft,
+  ArrowLeftRight,
 } from "lucide-react";
 import { Auth, Brand } from "./auth";
 import { Button } from "./ui/button";
 import { Editor, type Mode } from "./editor";
-import { Swipe } from "./swipe";
 import { FriendQR } from "./friend-qr";
-import { db, read, markPaid, save, type Data, type Contact } from "../lib/data";
+import { Avatar } from "./avatar";
+import { Slider, navigation } from "./navigation";
+import { Summary } from "./workspace/summary";
+import { Directory } from "./workspace/directory";
+import { Timeline } from "./workspace/timeline";
 import {
-  type Entry,
-  categories,
-  decimal,
-  labels,
-  ledger,
-  signed,
-} from "../lib/ledger";
+  clearOfflineCache,
+  db,
+  read,
+  markPaid,
+  save,
+  type Data,
+  type Contact,
+} from "../lib/data";
+import { disablePush } from "../lib/push";
+import { type Entry, decimal, labels, ledger } from "../lib/ledger";
 type Props = { demo: boolean; page: string; id?: string };
-const navigation = [
-  ["overview", "Overview", LayoutDashboard],
-  ["people", "People", UsersRound],
-  ["transactions", "Transactions", ArrowLeftRight],
-  ["expenses", "Expenses", ReceiptText],
-  ["profile", "Profile", UserRound],
-] as const;
-const colors = [
-  "var(--apricot)",
-  "#ded4fa",
-  "var(--coral)",
-  "#f9d9bf",
-  "#c1b7e0",
-  "#f5c8ce",
-];
-function Avatar({ user }: { user: { name: string; avatar: string | null } }) {
-  return (
-    <i
-      className="avatar"
-      style={{
-        backgroundColor:
-          colors[
-            Array.from(user.name).reduce(
-              (index, letter) =>
-                (index * 31 + letter.charCodeAt(0)) % colors.length,
-              0,
-            )
-          ],
-        backgroundImage: user.avatar
-          ? "url(" + JSON.stringify(user.avatar) + ")"
-          : undefined,
-      }}
-    >
-      {!user.avatar &&
-        user.name
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((x) => x[0])
-          .join("")
-          .toUpperCase()}
-    </i>
-  );
-}
+
 export default function App(props: Props) {
   const { page, demo } = props;
   const [data, set] = useState<Data>(),
@@ -103,7 +52,7 @@ export default function App(props: Props) {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
       void navigator.serviceWorker
         .register("/sw.js")
-        .catch(() => console.warn("Offline fallback unavailable"));
+        .catch(() => console.warn("Offline support unavailable"));
     function restore(event: PageTransitionEvent) {
       if (event.persisted && !demo) location.reload();
     }
@@ -127,7 +76,10 @@ export default function App(props: Props) {
     const subscription =
       !demo && !auth
         ? db?.auth.onAuthStateChange((event: string) => {
-            if (event === "SIGNED_OUT") location.replace("/login");
+            if (event === "SIGNED_OUT") {
+              clearOfflineCache();
+              location.replace("/login");
+            }
           })
         : undefined;
     if (!auth)
@@ -151,7 +103,7 @@ export default function App(props: Props) {
     .sort()
     .at(-1);
   useEffect(() => {
-    if (!owner || demo || !db) return;
+    if (!owner || demo || !db || data?.offline) return;
     let pending = false,
       stopped = false;
     async function refresh() {
@@ -182,7 +134,7 @@ export default function App(props: Props) {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, [owner, last, demo]);
+  }, [owner, last, demo, data?.offline]);
   if (auth) return <Auth page={page} />;
   if (error)
     return (
@@ -208,7 +160,6 @@ export default function App(props: Props) {
         mode={{ type: "profile" }}
         d={data}
         demo={demo}
-
         close={() => {}}
         done={() => location.replace("/overview")}
         money={String}
@@ -225,6 +176,7 @@ export default function App(props: Props) {
     />
   );
 }
+
 function Workspace({
   d,
   page,
@@ -239,6 +191,22 @@ function Workspace({
   const [notice, notify] = useState("");
   const [scanCode, setScanCode] = useState("");
   const [busy, lock] = useState(false);
+  const [online, setOnline] = useState(
+    () => typeof navigator === "undefined" || navigator.onLine,
+  );
+  useEffect(() => {
+    const up = () => {
+      setOnline(true);
+      void refresh().catch(() => undefined);
+    };
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, [refresh]);
   const newest = (d.notifications ?? [])
     .filter((n) => !n.seen)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
@@ -427,237 +395,46 @@ function Workspace({
     </Button>
   );
   const directory = (
-    <section className="panel">
-      <div className="heading">
-        <h2>
-          {home
-            ? "People balances"
-            : filter
-              ? "Archived contacts"
-              : "All contacts"}
-        </h2>
-        {home ? (
-          <Link href={base + "people"}>
-            View all <ArrowRight />
-          </Link>
-        ) : (
-          <small>{list.length} people</small>
-        )}
-      </div>
-      {!list.length && (
-        <div className="empty">
-          {d.contacts.length
-            ? "No matching contacts."
-            : "Add someone to start a ledger."}
-        </div>
-      )}
-      {list.map((c) => (
-        <Link className="row" href={base + "people/" + c.id} key={c.id}>
-          <Avatar user={c} />
-          <div className="grow">
-            {c.name}
-            <small>
-              {c.linked_user_id ? "Synced · " : people ? "Private · " : null}
-              {status(balance(c))}
-            </small>
-          </div>
-          <strong className={sign(balance(c))}>
-            {hidden ? "••••" : money(balance(c))}
-          </strong>
-          <ChevronRight size={16} />
-        </Link>
-      ))}
-    </section>
+    <Directory
+      home={home}
+      people={people}
+      filter={filter}
+      list={list}
+      totalContacts={d.contacts.length}
+      base={base}
+      hidden={hidden}
+      balance={balance}
+      money={money}
+      sign={sign}
+      status={status}
+    />
   );
   const timeline = (
-    <section className="panel">
-      <div className="heading">
-        <h2>{home ? "Recent transactions" : "Transactions"}</h2>
-        {home ? (
-          <Link href={base + "transactions"}>
-            View all <ArrowRight />
-          </Link>
-        ) : (
-          <button
-            className="archive-toggle"
-            aria-pressed={archived}
-            onClick={() => showArchive(!archived)}
-          >
-            {archived ? "Show active" : "Archive"} (
-            {entries.filter((e) => !!e.archived !== archived).length})
-          </button>
-        )}
-      </div>
-      {!transactions.length && (
-        <div className="empty">
-          {entries.length
-            ? "No matching transactions."
-            : "Your transactions will appear here."}
-        </div>
-      )}
-      {transactions.slice(0, home ? 5 : undefined).map((e) => {
-        const Icon =
-          [
-            Utensils,
-            Car,
-            ShoppingBag,
-            Plane,
-            Popcorn,
-            HandCoins,
-            Banknote,
-            Ellipsis,
-          ][categories.indexOf(e.category)] ?? ReceiptText;
-        const v = signed(e),
-          friend = byId.get(e.contact_id);
-        return (
-          <Swipe
-            key={e.id}
-            archived={archived}
-            disabled={busy}
-            deletable={!e.origin}
-            onAction={(remove) => swipe(e, remove)}
-          >
-            {!contact && friend && (
-              <Link
-                aria-label={"Open " + friend.name + "’s ledger"}
-                href={base + "people/" + friend.id}
-              >
-                <Avatar user={friend} />
-              </Link>
-            )}
-            <button
-              className="entry-detail"
-              disabled={!!e.origin || archived}
-              onClick={() =>
-                open(
-                  e.expense_id
-                    ? { type: "expense", id: e.expense_id }
-                    : { type: "transaction", id: e.id },
-                )
-              }
-            >
-              {(contact || !friend) && (
-                <i
-                  className={
-                    contact ? "category " + (v > 0 ? "up" : "down") : "category"
-                  }
-                >
-                  {contact ? (
-                    v > 0 ? (
-                      <ArrowUpRight size={20} />
-                    ) : (
-                      <ArrowDownLeft size={20} />
-                    )
-                  ) : (
-                    <Icon size={19} />
-                  )}
-                </i>
-              )}
-              <div className="grow">
-                {e.description || labels[e.kind]}
-                {e.bank && <small>Via {e.bank}</small>}
-                <small>
-                  {!contact && byId.get(e.contact_id)?.name + " · "}
-                  {e.kind === "share"
-                    ? v > 0
-                      ? "Shared bill · You paid"
-                      : "Shared bill · They paid"
-                    : e.kind === "lent"
-                      ? "You sent"
-                      : e.kind === "borrowed"
-                        ? "You received"
-                        : labels[e.kind]}
-                  {e.origin
-                    ? " · From friend"
-                    : byId.get(e.contact_id)?.linked_user_id
-                      ? " · Shared"
-                      : ""}
-                  <span className="mobile-date"> · {date(e.day)}</span>
-                </small>
-              </div>
-              <small className="date">{date(e.day)}</small>
-              <div className="right">
-                <strong className={sign(v)}>
-                  {hidden ? "••••" : money(v)}
-                </strong>
-                {contact && (
-                  <small className={sign(running.get(e.id)!)}>
-                    {status(running.get(e.id)!)}{" "}
-                    {hidden ? "••••" : money(running.get(e.id)!)}
-                  </small>
-                )}
-              </div>
-            </button>
-          </Swipe>
-        );
-      })}
-    </section>
-  );
-  const metric = (positive: boolean, value: number, title: string) => (
-    <section className={positive ? "metric incoming" : "metric outgoing"}>
-      <div>
-        <i className={positive ? "up" : "down"}>
-          {positive ? <ArrowDownLeft /> : <ArrowUpRight />}
-        </i>
-        {title}
-      </div>
-      <strong className={positive ? "green" : "red"}>
-        {hidden ? "••••" : money(value)}
-      </strong>
-      {!contact && (
-        <small>
-          {
-            [...balances.values()].filter((v) => (positive ? v > 0 : v < 0))
-              .length
-          }{" "}
-          contacts
-        </small>
-      )}
-    </section>
-  );
-  const summary = (
-    <div className={contact ? "summary bilateral" : "summary overview-cards"}>
-      {metric(false, contact ? youOwe : owe, "You owe")}
-      {contact && (
-        <section className="difference">
-          {!!n && (
-            <button
-              className="card-action"
-              aria-label={n > 0 ? "Request money" : "Record payment"}
-              onClick={() => {
-                if (n > 0 && !demo && !contact.linked_user_id) {
-                  fail(
-                    "Connect as friends to send requests. Use Settle for private repayments.",
-                  );
-                  return;
-                }
-                open({
-                  type: n > 0 ? "request" : "settle",
-                  person: contact.id,
-                });
-              }}
-            />
-          )}
-          <div>
-            <Scale size={18} />
-            {toSend > 0 ? "You pay" : toSend < 0 ? "You request" : "Settled"}
-          </div>
-          <strong className={sign(n)}>{hidden ? "••••" : money(toSend)}</strong>
-          <small>
-            {toSend
-              ? toSend > 0
-                ? "Record paid"
-                : "Send request"
-              : "All clear"}
-          </small>
-        </section>
-      )}
-      {metric(
-        true,
-        contact ? theyOwe : due,
-        contact ? "They owe" : "Owed to you",
-      )}
-    </div>
+    <Timeline
+      home={home}
+      contact={contact}
+      base={base}
+      archived={archived}
+      transactions={transactions}
+      allEntries={entries}
+      byId={byId}
+      running={running}
+      hidden={hidden}
+      busy={busy}
+      money={money}
+      sign={sign}
+      status={status}
+      date={date}
+      onToggleArchive={() => showArchive(!archived)}
+      onOpenEntry={(e) =>
+        open(
+          e.expense_id
+            ? { type: "expense", id: e.expense_id }
+            : { type: "transaction", id: e.id },
+        )
+      }
+      onAction={(e, remove) => void swipe(e, remove)}
+    />
   );
   return (
     <div
@@ -684,16 +461,14 @@ function Workspace({
                 {hidden ? <EyeOff /> : <Eye />}
               </button>
             )}
-            {
-              <Link
-                className="bell"
-                aria-label={unread + " unread notifications"}
-                href={base + "notifications"}
-              >
-                <Bell />
-                {unread > 0 && <b>{unread}</b>}
-              </Link>
-            }
+            <Link
+              className="bell"
+              aria-label={unread + " unread notifications"}
+              href={base + "notifications"}
+            >
+              <Bell />
+              {unread > 0 && <b>{unread}</b>}
+            </Link>
             <Link href={base + "settings"} aria-label="App settings">
               <Settings />
             </Link>
@@ -704,6 +479,18 @@ function Workspace({
         </div>
       </header>
       <main className="wrap page-body" key={route}>
+        {(d.offline || !online) && (
+          <div className="offline-banner" role="status">
+            <WifiOff size={16} />
+            {d.offline
+              ? "Offline · Showing saved ledger" +
+                (d.cached_at
+                  ? " from " + new Date(d.cached_at).toLocaleString()
+                  : "") +
+                ". Reconnect to make changes."
+              : "You’re offline. Changes need a connection."}
+          </div>
+        )}
         {demo && (
           <div className="demo">
             Demo ledger <Link href="/register">Create account</Link>
@@ -776,7 +563,35 @@ function Workspace({
           </div>
         </div>
         {error && <p role="alert">{error}</p>}
-        {(home || contact) && summary}
+        {(home || contact) && (
+          <Summary
+            contact={contact}
+            youOwe={youOwe}
+            theyOwe={theyOwe}
+            owe={owe}
+            due={due}
+            toSend={toSend}
+            net={n}
+            hidden={hidden}
+            money={money}
+            sign={sign}
+            payableCount={[...balances.values()].filter((v) => v < 0).length}
+            receivableCount={[...balances.values()].filter((v) => v > 0).length}
+            onCenterAction={() => {
+              if (!contact) return;
+              if (n > 0 && !demo && !contact.linked_user_id) {
+                fail(
+                  "Connect as friends to send requests. Use Settle for private repayments.",
+                );
+                return;
+              }
+              open({
+                type: n > 0 ? "request" : "settle",
+                person: contact.id,
+              });
+            }}
+          />
+        )}
         {page === "notifications" && (
           <Inbox
             demo={demo}
@@ -847,7 +662,6 @@ function Workspace({
             <Friends d={d} refresh={refresh} scanned={scanCode} />
           </details>
         )}
-
         {(activity || expenses) && (
           <div className="activity-tabs">
             <Link
@@ -945,6 +759,8 @@ function Workspace({
               className="row"
               onClick={async () => {
                 if (!demo) {
+                  await disablePush().catch(() => undefined);
+                  clearOfflineCache();
                   const { error } = await db!.auth.signOut();
                   if (error) {
                     fail(error.message);
@@ -1014,7 +830,6 @@ function Workspace({
             demo={demo}
             d={{ ...d, profile: { ...profile, theme } }}
             money={money}
-
             close={() => open(null)}
             done={() => {
               open(null);
@@ -1025,93 +840,4 @@ function Workspace({
       )}
     </div>
   );
-}
-
-function Slider({ route }: { route: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const pill = ref.current!,
-      bar = pill.parentElement!;
-    function move() {
-      const target = bar.querySelector<HTMLElement>('[aria-current="page"]');
-      pill.style.opacity = target ? "1" : "0";
-      if (!target) return;
-      pill.style.width = target.offsetWidth + "px";
-      pill.style.height = target.offsetHeight + "px";
-      pill.style.transform =
-        "translate3d(" + target.offsetLeft + "px," + target.offsetTop + "px,0)";
-    }
-    move();
-    const observer = new ResizeObserver(move);
-    observer.observe(bar);
-    const controller = new AbortController(),
-      options = { signal: controller.signal };
-    let origin: number | null = null,
-      dragging = false;
-    bar.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (
-          !event.isPrimary ||
-          event.button !== 0 ||
-          !(event.target as Element).closest("a")
-        )
-          return;
-        origin = event.clientX;
-      },
-      options,
-    );
-    bar.addEventListener(
-      "pointermove",
-      (event) => {
-        if (origin === null || !event.isPrimary) return;
-        if (!dragging && Math.abs(event.clientX - origin) < 9) return;
-        dragging = true;
-        bar.setPointerCapture(event.pointerId);
-        pill.classList.add("dragging");
-        const x = Math.min(
-          bar.clientWidth - pill.offsetWidth,
-          Math.max(
-            0,
-            event.clientX -
-              bar.getBoundingClientRect().left -
-              pill.offsetWidth / 2,
-          ),
-        );
-        pill.style.transform =
-          "translate3d(" +
-          x +
-          "px," +
-          (bar.clientHeight - pill.offsetHeight) / 2 +
-          "px,0)";
-      },
-      options,
-    );
-    function release(event: PointerEvent) {
-      origin = null;
-      if (!dragging) return;
-      dragging = false;
-      pill.classList.remove("dragging");
-      const link = document
-        .elementFromPoint(event.clientX, event.clientY)
-        ?.closest("a");
-      if (
-        event.type === "pointerup" &&
-        link &&
-        bar.contains(link) &&
-        !link.hasAttribute("aria-current")
-      )
-        link.click();
-      else move();
-    }
-    bar.addEventListener("pointerup", release, options);
-    bar.addEventListener("pointercancel", release, options);
-    bar.addEventListener("dragstart", (e) => e.preventDefault(), options);
-    return () => {
-      observer.disconnect();
-      controller.abort();
-      pill.classList.remove("dragging");
-    };
-  }, [route]);
-  return <span className="slider" ref={ref} aria-hidden="true" />;
 }

@@ -72,6 +72,8 @@ export type Data = {
   transactions: Entry[];
   expenses: Bill[];
   expense_participants: Part[];
+  offline?: boolean;
+  cached_at?: string;
 };
 export type Action = "insert" | "update" | "delete";
 function sample(): Data {
@@ -181,6 +183,31 @@ function sample(): Data {
   };
 }
 const storage = "hisab-demo-v1";
+const cachePrefix = "hisab-offline-v1:";
+
+export function clearOfflineCache() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(cachePrefix)) localStorage.removeItem(key);
+    }
+  } catch {
+    /* Storage can be unavailable in private browsing. */
+  }
+}
+
+export function requireOnline() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    throw Error("You’re offline. Reconnect to save changes to your ledger.");
+}
+
+function isNetworkFailure(err: unknown) {
+  const text = err instanceof Error ? err.message : String(err);
+  return /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout/i.test(
+    text,
+  );
+}
+
 export async function read(demo: boolean): Promise<Data> {
   if (demo) {
     if (!sessionStorage.getItem(storage))
@@ -190,65 +217,98 @@ export async function read(demo: boolean): Promise<Data> {
   if (!db)
     throw Error("Configure Supabase in .env.local to use live accounts.");
   const {
-    data: { user },
-  } = await db.auth.getUser();
+    data: { session },
+  } = await db.auth.getSession();
+  const user = session?.user;
   if (!user) {
     location.replace("/login");
     throw Error("Sign in to continue.");
   }
-  async function all(table: string) {
-    const rows: unknown[] = [];
-    for (let i = 0; ; i += 500) {
-      const { data, error, count } = await db!
-        .from(table)
-        .select("*", { count: "exact" })
-        .order(table === "profiles" ? "owner_id" : "id")
-        .range(i, i + 499);
-      if (error) throw Error(error.message);
-      rows.push(...data);
-      if (rows.length === (count ?? 0)) return rows;
-      if (data.length < 500)
-        throw Error("Ledger changed while loading. Refresh to retry.");
+  const key = cachePrefix + user.id;
+  try {
+    async function all(table: string) {
+      const rows: unknown[] = [];
+      for (let i = 0; ; i += 500) {
+        const { data, error, count } = await db!
+          .from(table)
+          .select("*", { count: "exact" })
+          .order(table === "profiles" ? "owner_id" : "id")
+          .range(i, i + 499);
+        if (error) throw Error(error.message);
+        rows.push(...data);
+        if (rows.length === (count ?? 0)) return rows;
+        if (data.length < 500)
+          throw Error("Ledger changed while loading. Refresh to retry.");
+      }
     }
+    const [
+      profiles,
+      contacts,
+      transactions,
+      expenses,
+      expense_participants,
+      friendships,
+      notifications,
+      paid,
+    ] = await Promise.all(
+      [
+        "profiles",
+        "contacts",
+        "transactions",
+        "expenses",
+        "expense_participants",
+        "friendships",
+        "notifications",
+        "paid_entries",
+      ].map(all),
+    );
+    const archived = new Set(
+      (paid as { id: string; repayment_id: string | null }[]).flatMap((x) => [
+        x.id,
+        x.repayment_id,
+      ]),
+    );
+    for (const e of transactions as Entry[]) e.archived = archived.has(e.id);
+    const data = {
+      username: accountName(user.email),
+      friendships,
+      notifications,
+      profile: profiles[0] ?? null,
+      contacts,
+      transactions,
+      expenses,
+      expense_participants,
+    } as Data;
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({ saved_at: new Date().toISOString(), data }),
+      );
+    } catch {
+      /* The ledger still works without the offline snapshot. */
+    }
+    return data;
+  } catch (err) {
+    const offline =
+      typeof navigator !== "undefined" && navigator.onLine === false;
+    if (offline || isNetworkFailure(err)) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(key) ?? "null") as {
+          saved_at?: string;
+          data?: Data;
+        } | null;
+        if (cached?.data)
+          return {
+            ...cached.data,
+            offline: true,
+            cached_at: cached.saved_at,
+          };
+      } catch {
+        /* Fall through to the original error. */
+      }
+    }
+    throw err;
   }
-  const [
-    profiles,
-    contacts,
-    transactions,
-    expenses,
-    expense_participants,
-    friendships,
-    notifications,
-    paid,
-  ] = await Promise.all(
-    [
-      "profiles",
-      "contacts",
-      "transactions",
-      "expenses",
-      "expense_participants",
-      "friendships",
-      "notifications",
-      "paid_entries",
-    ].map(all),
-  );
-  const archived = new Set(
-    (paid as { id: string; repayment_id: string | null }[]).flatMap((x) => [
-      x.id,
-      x.repayment_id,
-    ]),
-  );
-  for (const e of transactions as Entry[]) e.archived = archived.has(e.id);
-  return {
-    username: accountName(user.email),
-    friendships,
-    notifications,
-    profile: profiles[0] ?? null,
-    contacts,
-    transactions,
-    expenses,
-    expense_participants,
-  } as Data;
 }
 export async function save(
   demo: boolean,
@@ -259,6 +319,7 @@ export async function save(
   parts: Part[] = [],
 ) {
   if (!demo) {
+    requireOnline();
     const q = db!.from(table);
     const result =
       table === "expenses"
@@ -330,6 +391,7 @@ export async function markPaid(demo: boolean, e: Entry) {
       .toISOString()
       .slice(0, 10);
   if (!demo) {
+    requireOnline();
     const { error } = await db!.rpc("mark_paid", {
       entry_id: e.id,
       expected_amount: e.amount,
@@ -380,6 +442,7 @@ export async function updateLogin(
     return;
   }
   if (!email && !password) return;
+  requireOnline();
   const { data, error } = await db!.auth.updateUser({
     ...(email ? { email } : {}),
     ...(password ? { password } : {}),
@@ -399,6 +462,7 @@ export async function markRead(demo: boolean, ids: string[]) {
     sessionStorage.setItem(storage, JSON.stringify(d));
     return;
   }
+  requireOnline();
   for (let i = 0; i < ids.length; i += 100) {
     const { error } = await db!
       .from("notifications")
@@ -419,6 +483,7 @@ export type LedgerAction = {
 };
 export async function sendLedgerAction(demo: boolean, a: LedgerAction) {
   if (!demo) {
+    requireOnline();
     const { error } = await db!.rpc("ledger_action", a);
     if (error) throw Error(error.message);
     return;
@@ -484,6 +549,7 @@ export async function qrFriend(
   code?: string,
 ) {
   if (!db) throw Error("Sign in to connect with a friend.");
+  requireOnline();
   const { data, error } = await db.rpc("qr_friend", {
     operation,
     code: code ?? null,

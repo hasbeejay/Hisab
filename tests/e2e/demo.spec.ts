@@ -1,0 +1,320 @@
+import { test, expect, type Page } from "@playwright/test";
+
+async function openDemo(page: Page, path = "/demo") {
+  await page.goto(path);
+  await expect(page.locator(".shell")).toBeVisible();
+}
+
+test("landing and auth screens are reachable", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Every rupee")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Log in$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Explore the interactive demo/ })).toBeVisible();
+
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByLabel("Username")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+
+  await page.goto("/register");
+  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+
+  await page.goto("/recover");
+  await expect(page.getByRole("heading", { name: "Recover password" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+test("home shows two balance cards and people balances only", async ({ page }) => {
+  await openDemo(page);
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  const summary = page.locator(".summary");
+  await expect(summary.getByText("You owe", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Owed to you", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "People balances" })).toBeVisible();
+  await expect(page.locator(".summary .metric")).toHaveCount(2);
+  await expect(page.getByText("Recent transactions")).toHaveCount(0);
+  await expect(page.locator(".difference")).toHaveCount(0);
+  await expect(page.getByText("Sara Khan")).toBeVisible();
+  await expect(page.getByText("Ali Raza")).toBeVisible();
+});
+
+test("navigation swaps pages smoothly and slides the glass indicator", async ({
+  page,
+}) => {
+  await openDemo(page);
+  await page.evaluate(() => {
+    (window as unknown as { __hisabMarker?: string }).__hisabMarker = "kept";
+  });
+  const nav =
+    (page.viewportSize()?.width ?? 1280) <= 780
+      ? page.locator("nav.bottom")
+      : page.locator("header nav");
+  const before = await nav.locator(".slider").evaluate((el) => el.style.transform);
+  await nav.locator('a[href="/demo/people"]').click();
+  await expect(page).toHaveURL(/\/demo\/people$/);
+  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  // Client-side navigation keeps the window, so the marker survives.
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __hisabMarker?: string }).__hisabMarker,
+    ),
+  ).toBe("kept");
+  const pill = nav.locator(".slider");
+  await expect
+    .poll(() => pill.evaluate((el) => el.style.transform))
+    .not.toEqual(before);
+  await expect
+    .poll(() => pill.evaluate((el) => el.style.opacity))
+    .toBe("1");
+});
+
+test("people: add contact, search, open ledger and use support actions", async ({
+  page,
+}) => {
+  await openDemo(page, "/demo/people");
+  await page.getByRole("button", { name: "Add contact" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add contact" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Name").fill("Test Friend");
+  await dialog.getByLabel("Phone").fill("03001234567");
+  await dialog.getByRole("button", { name: "Save contact" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Test Friend")).toBeVisible();
+
+  await page.getByLabel("Search").fill("Test");
+  await expect(page.getByText("Test Friend")).toBeVisible();
+  await expect(page.getByText("Sara Khan")).toHaveCount(0);
+  await page.getByLabel("Search").fill("");
+
+  // Private contact still exposes scan/show QR choices for linking accounts.
+  await expect(page.getByRole("button", { name: /Show my QR/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Scan QR/ })).toBeVisible();
+});
+
+test("friend ledger shows bilateral cards, request and payment flows", async ({
+  page,
+}) => {
+  await openDemo(page, "/demo/people/0");
+  await expect(page.getByRole("heading", { name: "Sara Khan" })).toBeVisible();
+  const summary = page.locator(".summary.bilateral");
+  await expect(summary.getByText("You owe", { exact: true })).toBeVisible();
+  await expect(summary.getByText("You request", { exact: true })).toBeVisible();
+  await expect(summary.getByText("They owe", { exact: true })).toBeVisible();
+  await expect(summary).toContainText("Rs. 4,500");
+  await expect(page.getByText("Owes you")).not.toHaveCount(0);
+
+  // Tap the centre card to send a request with a preset message.
+  await summary.locator(".card-action").click();
+  const request = page.getByRole("dialog", { name: "Request money" });
+  await expect(request).toBeVisible();
+  await expect(request.getByLabel("Request amount")).toHaveValue("4500.00");
+  await request.getByRole("button", { name: "Urgent" }).click();
+  await request.getByRole("button", { name: "Send request" }).click();
+  await expect(page.locator(".toast")).toContainText("Saved in demo");
+  await expect(request).toBeHidden();
+
+  // Paying a friend who you owe records the payment and clears the balance.
+  await page.goto("/demo/people/1");
+  await expect(page.getByRole("heading", { name: "Ali Raza" })).toBeVisible();
+  const aliSummary = page.locator(".summary.bilateral");
+  await expect(aliSummary).toContainText("Rs. 5,000");
+  await expect(aliSummary.getByText("You pay", { exact: true })).toBeVisible();
+  await aliSummary.locator(".card-action").click();
+  const payment = page.getByRole("dialog", { name: "Record payment" });
+  await expect(payment).toBeVisible();
+  await payment.getByLabel("Destination bank or payment method").fill("HBL");
+  await payment.getByLabel("Message (optional)").fill("Cleared today");
+  await payment.getByRole("button", { name: "Confirm money sent" }).click();
+  await expect(page.locator(".toast")).toContainText("Saved in demo");
+  await expect(payment).toBeHidden();
+  await expect(aliSummary.getByText("Settled", { exact: true })).toBeVisible();
+  await expect(aliSummary.getByText("All clear")).toBeVisible();
+});
+
+test("transactions: create, edit, swipe to archive and delete", async ({
+  page,
+}) => {
+  await openDemo(page, "/demo/people/0");
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 4,500");
+
+  await page.getByRole("button", { name: "Add transaction" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add transaction" });
+  await dialog.getByLabel(/Amount/).fill("500");
+  await dialog.getByLabel("Description").fill("Test loan");
+  await dialog.getByRole("button", { name: "Save transaction" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 5,000");
+  await expect(page.getByText("Test loan")).toBeVisible();
+
+  // Edit needs confirmation because it changes balances.
+  await page.getByRole("button", { name: /Test loan/ }).click();
+  dialog = page.getByRole("dialog", { name: "Edit transaction" });
+  await dialog.getByLabel(/Amount/).fill("600");
+  await dialog.getByRole("button", { name: "Save transaction" }).click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 5,100");
+
+  // Swipe left (right-to-left) marks paid and archives automatically.
+  const row = page.locator(".activity-row", { hasText: "Test loan" });
+  const box = (await row.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width - 36, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 170, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator(".toast")).toContainText("Paid and archived");
+  await expect(page.getByText("Test loan")).toHaveCount(0);
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 4,500");
+
+  // Archived list still keeps the row and its generated repayment.
+  await page.getByRole("button", { name: /Archive \(/ }).click();
+  await expect(
+    page.getByRole("button", { name: /^Test loan You sent/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Paid · Test loan/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Show active/ }).click();
+
+  // Create another entry, then swipe right to confirm deletion.
+  await page.getByRole("button", { name: "Add transaction" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Add transaction" });
+  await dialog.getByLabel(/Amount/).fill("75");
+  await dialog.getByLabel("Description").fill("Mistake entry");
+  await dialog.getByRole("button", { name: "Save transaction" }).click();
+  await expect(page.getByText("Mistake entry")).toBeVisible();
+  const mistake = page.locator(".activity-row", { hasText: "Mistake entry" });
+  const mbox = (await mistake.boundingBox())!;
+  page.once("dialog", (confirm) => void confirm.accept());
+  await page.mouse.move(mbox.x + 36, mbox.y + mbox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mbox.x + 170, mbox.y + mbox.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator(".toast")).toContainText("Entry deleted");
+  await expect(page.getByText("Mistake entry")).toHaveCount(0);
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 4,500");
+});
+
+test("split bill divides equally, validates total and records shares", async ({
+  page,
+}) => {
+  await openDemo(page, "/demo/expenses");
+  await page.getByRole("button", { name: "Split bill" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Split a bill" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel(/Bill total/).fill("2400");
+  for (const name of ["Sara Khan", "Ali Raza", "Maham Shah"])
+    await dialog
+      .locator(".participant-list button", { hasText: name })
+      .click();
+  await expect(dialog.getByText("Participants · 4")).toBeVisible();
+  await expect(dialog.locator(".participant", { hasText: "Sara Khan" })).toContainText("Rs. 600");
+  await dialog.getByLabel("Description").fill("Team lunch");
+  await dialog.getByRole("button", { name: "Save split" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".panel", { hasText: "Shared bills" })).toContainText("Team lunch");
+  await expect(page.locator(".panel", { hasText: "Shared bills" })).toContainText("Rs. 2,400");
+
+  // Sara owed Rs. 4,500 before; the Rs. 600 share raises it to Rs. 5,100.
+  await page.goto("/demo/people/0");
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 5,100");
+});
+
+test("notifications explain the breakdown and can settle a request", async ({
+  page,
+}) => {
+  await openDemo(page, "/demo/notifications");
+  await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+  await page.locator(".row", { hasText: "Ali Raza requested payment" }).click();
+  const dialog = page.getByRole("dialog", { name: "Notification details" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("You owed");
+  await expect(dialog).toContainText("Rs. 5,000");
+  await expect(dialog).toContainText("Due from you");
+  await expect(dialog).toContainText("Requested · Rs. 5,000");
+  await expect(dialog).toContainText("I need it today.");
+  await dialog.getByRole("button", { name: "Record full or partial payment" }).click();
+  const payment = page.getByRole("dialog", { name: "Record payment" });
+  await expect(payment).toBeVisible();
+  await payment.getByLabel("Destination bank or payment method").fill("Meezan");
+  await payment.getByRole("button", { name: "Confirm money sent" }).click();
+  await expect(payment).toBeHidden();
+  await page.goto("/demo/people/1");
+  await expect(page.locator(".summary.bilateral")).toContainText("Rs. 0");
+  await expect(page.locator(".summary.bilateral").getByText("Settled", { exact: true })).toBeVisible();
+});
+
+test("app settings: theme, font, about and no shared expenses section", async ({
+  page,
+}) => {
+  await openDemo(page, "/demo/settings");
+  await expect(page.getByRole("heading", { name: "App settings" })).toBeVisible();
+  await expect(page.getByText("Shared expenses")).toHaveCount(0);
+  await expect(page.getByText("Theme", { exact: true })).toBeVisible();
+  await expect(page.getByText("Font", { exact: true })).toBeVisible();
+
+  const shell = page.locator(".shell");
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(shell).toHaveAttribute("data-theme", "dark");
+
+  await page.getByLabel("Font").selectOption("serif");
+  await expect(shell).toHaveAttribute("data-font", "serif");
+
+  await page.locator(".about summary").click();
+  await expect(page.getByText("Every rupee accounted for.")).toBeVisible();
+  await expect(page.getByText(/Green means you’re owed money/)).toBeVisible();
+});
+
+test("narrow phone screens do not overflow horizontally", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const pages = [
+    "/demo",
+    "/demo/people",
+    "/demo/people/0",
+    "/demo/transactions",
+    "/demo/expenses",
+    "/demo/notifications",
+    "/demo/profile",
+    "/demo/settings",
+  ];
+  for (const path of pages) {
+    await page.goto(path);
+    await expect(page.locator(".shell")).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("installed PWA shell and saved demo stay usable offline", async ({
+  page,
+  context,
+}) => {
+  await openDemo(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  // Reload once online under the active worker so the shell and its chunks
+  // pass through the cache handler.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  await page.waitForLoadState("networkidle");
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.locator(".offline-banner")).toContainText("offline");
+  await expect(page.getByText("Sara Khan")).toBeVisible();
+
+  // Navigating within the cached shell still works while offline.
+  await page.locator('a[href="/demo/people"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  await expect(page.locator(".offline-banner")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.locator(".offline-banner")).toBeHidden();
+});
