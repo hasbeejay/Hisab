@@ -35,6 +35,7 @@ export type Notice = {
   seen: boolean;
 };
 export type Profile = {
+  font?: "system" | "rounded" | "serif";
   owner_id?: string;
   friend_code?: string;
   name: string;
@@ -476,4 +477,22 @@ export async function sendLedgerAction(demo: boolean, a: LedgerAction) {
     },
   });
   sessionStorage.setItem(storage, JSON.stringify(d));
+}
+
+export async function qrFriend(
+  operation: "show" | "preview" | "connect" | "cancel",
+  code?: string,
+) {
+  if (!db) throw Error("Sign in to connect with a friend.");
+  const { data, error } = await db.rpc("qr_friend", {
+    operation,
+    code: code ?? null,
+  });
+  if (error) throw Error(error.message);
+  return data as {
+    code: string;
+    name: string;
+    currency: string;
+    contact: string;
+  };
 }

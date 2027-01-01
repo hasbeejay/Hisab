@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Preferences } from "./preferences";
 import { Install } from "./install";
 import { Friends } from "./friends";
 import { Inbox, Settlement } from "./settlement";
@@ -30,8 +31,6 @@ import {
   HandCoins,
   Banknote,
   Ellipsis,
-  Moon,
-  Sun,
   LogOut,
   Scale,
   ArrowLeft,
@@ -174,11 +173,13 @@ export default function App(props: Props) {
         pending = false;
       }
     }
-    const timer = setInterval(refresh, 12000);
+    const timer = setInterval(refresh, 6000);
+    document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
     return () => {
       stopped = true;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
     };
   }, [owner, last, demo]);
@@ -410,7 +411,7 @@ function Workspace({
   const addPerson = (
     <Button variant="outline" onClick={() => create("contact")}>
       <UserRoundPlus />
-      Add person
+      Add contact
     </Button>
   );
   const addEntry = (
@@ -456,7 +457,7 @@ function Workspace({
           <div className="grow">
             {c.name}
             <small>
-              {c.linked_user_id && "Friend · "}
+              {c.linked_user_id ? "Synced · " : people ? "Private · " : null}
               {status(balance(c))}
             </small>
           </div>
@@ -659,7 +660,11 @@ function Workspace({
     </div>
   );
   return (
-    <div data-theme={theme} className={"shell page-" + page}>
+    <div
+      data-theme={theme}
+      data-font={profile.font ?? "system"}
+      className={"shell page-" + page}
+    >
       <header>
         <div className="wrap">
           <Link href={base + "overview"}>
@@ -735,7 +740,9 @@ function Workspace({
                       : " active contacts")
                   : contact
                     ? [
-                        contact.linked_user_id ? "Shared ledger" : null,
+                        contact.linked_user_id
+                          ? "Synced ledger"
+                          : "Private ledger",
                         contact.phone,
                         contact.email,
                         contact.notes,
@@ -754,7 +761,6 @@ function Workspace({
             </div>
           </div>
           <div className="actions">
-            {people && !contact && addPerson}
             {contact && (
               <>
                 {!!n && (
@@ -816,6 +822,8 @@ function Workspace({
             demo={demo}
             profile={profile}
             compact={!account}
+            refresh={refresh}
+            addContact={people ? addPerson : null}
             scanned={(code) => {
               setScanCode(code);
               const panel =
@@ -840,6 +848,23 @@ function Workspace({
           </details>
         )}
 
+        {(activity || expenses) && (
+          <div className="activity-tabs">
+            <Link
+              href={base + "transactions"}
+              aria-current={activity ? "page" : undefined}
+            >
+              Transactions
+            </Link>
+            <Link
+              href={base + "expenses"}
+              aria-current={expenses ? "page" : undefined}
+            >
+              <ReceiptText />
+              Shared expenses
+            </Link>
+          </div>
+        )}
         {(people || activity) && (
           <div className="filters">
             <label>
@@ -914,29 +939,8 @@ function Workspace({
         )}
         {settings && (
           <section className="panel">
-            <button
-              className="row"
-              aria-label="Change theme"
-              onClick={async () => {
-                const next = theme === "light" ? "dark" : "light";
-                try {
-                  await save(demo, "profiles", "update", "", {
-                    theme: next,
-                  });
-                  await refresh();
-                } catch (e) {
-                  fail((e as Error).message);
-                }
-              }}
-            >
-              {theme === "light" ? <Moon /> : <Sun />} Theme · {theme} · Switch
-              to {theme === "light" ? "dark" : "light"}
-            </button>
+            <Preferences demo={demo} profile={profile} refresh={refresh} />
             {!demo && <Install />}
-            <Link className="row" href={base + "expenses"}>
-              <ReceiptText />
-              Shared expenses
-            </Link>
             <button
               className="row"
               onClick={async () => {
@@ -971,7 +975,14 @@ function Workspace({
         >
           <Plus />
         </button>
-        {nav[2]}
+        {expenses ? (
+          <Link href={base + "transactions"} aria-current="page">
+            <ArrowLeftRight />
+            <b>Activity</b>
+          </Link>
+        ) : (
+          nav[2]
+        )}
         {nav[4]}
       </nav>
       {notice && (

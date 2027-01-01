@@ -25,10 +25,12 @@ end $$;
 \i supabase/migrations/20270102000000_friends.sql
 \i supabase/migrations/20270103000000_paid_archive.sql
 \i supabase/migrations/20270104000000_settlement_details.sql
+\i supabase/migrations/20270105000000_qr_preferences.sql
 do $$
 begin
  if (select count(*) from pg_class where relnamespace='public'::regnamespace and relrowsecurity
-   and relname in ('profiles','contacts','categories','expenses','expense_participants','transactions','transaction_audit_logs','friendships','notifications','paid_entries')) <> 10
+   and relname in ('profiles','contacts','categories','expenses','expense_participants','transactions','transaction_audit_logs','friendships','notifications','paid_entries','qr_invites')) <> 11
+ or to_regprocedure('public.qr_friend(text,uuid)') is null
  or to_regprocedure('public.ledger_action(uuid,uuid,text,bigint,bigint,text,text,date)') is null
  or to_regprocedure('public.friend_action(text,uuid)') is null
  or to_regprocedure('public.write_expense(text,jsonb,jsonb)') is null

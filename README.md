@@ -43,7 +43,7 @@ Visit http://localhost:3000 or http://localhost:3000/demo. The landing page and 
 
 ## Friends and notifications
 
-For an existing Hisab database, apply pending migrations in order through 20270104000000_settlement_details.sql. The standalone demo remains single-user.
+For an existing Hisab database, apply pending migrations in order through 20270105000000_qr_preferences.sql. The standalone demo remains single-user.
 
 1. Register two accounts at /register in separate browser profiles. Complete onboarding using the same currency. Each account gets a random friend code.
 2. In People, open Friends & requests, copy your code and give it privately to your friend. They paste it in People and send a request. Accept from People or the bell. You can decline or cancel pending requests.
@@ -51,7 +51,7 @@ For an existing Hisab database, apply pending migrations in order through 202701
 4. For example, pay a Rs. 2,400 dinner bill split equally with one connected friend. They see their Rs. 1,200 share in the inbox and ledger. A friend sees the date, category, amount and description on their own entry. Other participants and private contact fields stay private. If another person paid, only your share with the payer is recorded. No entries are created between third parties.
 5. The author edits or removes the original entry. Bill changes replace generated entries, so the recipient may see removal and addition notices. Repayments can originate on either account. Disconnect in People to archive both ledgers and stop future synchronization. Archiving a contact alone does not disconnect friends.
 
-The database trigger writes the matching entry and inbox record in the same transaction. The bell checks for new records every 12 seconds while visible and on focus. Notifications persist until read and remain in the inbox thereafter. No push, email or operating-system notifications are sent. For deployment, run tests/friends.sql on a disposable project and verify delivery with two browser sessions. Use two real accounts to verify live notification delivery.
+The database trigger writes the matching entry and inbox record in the same transaction. The bell checks for new records every 6 seconds while visible and on focus. Notifications persist until read and remain in the inbox thereafter. No push, email or operating-system notifications are sent. For deployment, run tests/friends.sql on a disposable project and verify delivery with two browser sessions. Use two real accounts to verify live notification delivery.
 
 ## Requests and settlements
 
@@ -61,7 +61,9 @@ The standalone demo simulates receipts and an incoming request without sending a
 
 ## QR and transaction gestures
 
-Profile shows your friend QR. Choose Scan friend QR in People or Profile on an HTTPS origin, allow camera access, then review and send the request. The QR holds the private friend code only. Images are decoded locally. The demo displays a sample.
+Choose Add contact in People for a private ledger. To connect accounts of the same currency, one person selects Show my QR in People or Profile. Only show the QR to your intended friend. The other chooses Scan QR on HTTPS, grants camera access, checks the display name and selects Connect & sync. This creates a fresh shared ledger in both accounts immediately. The invitation is single use, expires after two minutes, and is replaced when you generate another. Camera frames are decoded locally. Manual friend codes use the separate request and acceptance flow. Pre-existing private entries stay private. The demo shows a sample QR only.
+
+Activity includes a Shared expenses tab. Settings offers Light and Dark themes, System, Nunito and Classic serif font options, and About. Live preferences persist on the account. The Nunito font is locally packaged under the SIL Open Font License in node_modules/@fontsource-variable/nunito/LICENSE.
 
 Swipe left to archive a paid entry. Hisab records the lesser of its amount and the outstanding net in that direction. Already settled items and repayments are only archived. The original and any generated repayment remain in the ledger and appear in Archive. Swipe right to confirm deletion of an entry you created. Removing a shared bill affects all of its entries. The row menu provides both actions without swiping.
 
@@ -91,6 +93,7 @@ psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration.sql
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/friends.sql
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/archive.sql
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/settlements.sql
+psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/qr.sql
 ```
 
 The SQL script creates temporary test users inside a rolled-back transaction, switches JWT subjects, and checks persistence, audit history, dashboard totals, invalid split rollback and owner isolation. Never run test fixtures on production.

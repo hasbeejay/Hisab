@@ -224,6 +224,12 @@ export function Editor({
         }}
       >
         <fieldset disabled={busy} hidden={!!confirm}>
+          {type === "contact" && !id && (
+            <small>
+              This ledger stays private. For someone who uses Hisab, scan their
+              QR in People instead.
+            </small>
+          )}
           {personal ? (
             <>
               <label>
