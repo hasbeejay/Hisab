@@ -17,7 +17,10 @@ test("admin routes verify identity, account status, protected targets and audit 
     if (path === "/rest/v1/account_states") return Response.json({ status });
     if (path === "/rest/v1/rpc/admin_report")
       return Response.json({ users: [], events: [] });
-    if (path === "/rest/v1/rpc/change_account") {
+    if (
+      path === "/rest/v1/rpc/change_account" ||
+      path === "/rest/v1/rpc/admin_control"
+    ) {
       action = JSON.parse(init.body);
       return Response.json(null);
     }
@@ -43,6 +46,21 @@ test("admin routes verify identity, account status, protected targets and audit 
   assert.deepEqual(action, {
     operation: "suspend",
     target: other,
+    administrator: admin,
+  });
+  const remove = (target, confirmation) =>
+    new Request("https://app.invalid/api/yara-admin", {
+      method: "POST",
+      headers: { authorization: "Bearer test" },
+      body: JSON.stringify({ target, operation: "remove", confirmation }),
+    });
+  assert.equal((await POST(remove(other))).status, 400);
+  assert.equal((await POST(remove(admin, "admin@yarapay"))).status, 403);
+  assert.equal((await POST(remove(other, "example@yarapay"))).status, 200);
+  assert.deepEqual(action, {
+    operation: "remove",
+    target: other,
+    confirmation: "example@yarapay",
     administrator: admin,
   });
 });

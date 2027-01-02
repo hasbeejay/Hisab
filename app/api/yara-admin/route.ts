@@ -1,12 +1,22 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-const action = z
+const standard = z
   .object({
     target: z.string().uuid(),
     operation: z.enum(["suspend", "resume", "delete", "restore"]),
   })
   .strict();
+const action = z.union([
+  standard,
+  standard.extend({
+    operation: z.enum(["clear_push", "revoke_qr", "restart_tour"]),
+  }),
+  standard.extend({
+    operation: z.literal("remove"),
+    confirmation: z.string().trim().min(1).max(320),
+  }),
+]);
 function reply(body: unknown, status = 200) {
   return Response.json(body, {
     status,
@@ -16,7 +26,7 @@ function reply(body: unknown, status = 200) {
 async function handle(req: Request) {
   const ids = (process.env.YARAPAY_ADMIN_IDS ?? "")
     .split(",")
-    .map((x) => x.trim())
+    .map((x) => x.trim().toLowerCase())
     .filter(Boolean);
   const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -41,7 +51,10 @@ async function handle(req: Request) {
     const parsed = action.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return reply({ error: "Invalid request." }, 400);
     if (ids.includes(parsed.data.target.toLowerCase())) return deny();
-    const { error } = await server.rpc("change_account", {
+    const rpc = standard.safeParse(parsed.data).success
+      ? "change_account"
+      : "admin_control";
+    const { error } = await server.rpc(rpc, {
       ...parsed.data,
       administrator: user.id,
     });

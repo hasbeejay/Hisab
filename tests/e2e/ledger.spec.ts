@@ -576,3 +576,103 @@ test("administrator can inspect account information and suspend with confirmatio
     ),
   ).toBe(true);
 });
+
+test("touch drag across the centre button switches tabs in both directions", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name !== "mobile");
+  await openLedger(page);
+  const nav = page.locator("nav.bottom");
+  await expect(page.locator("#launch")).toBeHidden();
+  const point = async (path: string) => {
+    const box = (await nav.locator('a[href="/' + path + '"]').boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const client = await context.newCDPSession(page);
+  async function drag(a: string, b: string) {
+    const from = await point(a),
+      to = await point(b);
+    for (let i = 0; i <= 8; i++)
+      await client.send("Input.dispatchTouchEvent", {
+        type: i ? "touchMove" : "touchStart",
+        touchPoints: [{ x: from.x + ((to.x - from.x) * i) / 8, y: from.y }],
+      });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect(page).toHaveURL(new RegExp("/" + b + "$"));
+    await expect(nav.locator('[aria-current="page"]')).toHaveAttribute(
+      "href",
+      "/" + b,
+    );
+  }
+  await drag("overview", "transactions");
+  await drag("transactions", "people");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("immediate removal requires exact account confirmation and appears in audit log", async ({
+  page,
+}) => {
+  await setupLedger(page);
+  const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    login = "example@yarapay";
+  let removed = false;
+  await page.route("**/api/yara-admin", (route) => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({
+        operation: "remove",
+        target: id,
+        confirmation: login,
+      });
+      removed = true;
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({
+      json: {
+        users: removed
+          ? []
+          : [
+              {
+                id,
+                login,
+                name: "Temporary User",
+                status: "pending",
+                contacts: 0,
+                entries: 0,
+                bills: 0,
+                devices: 0,
+                joined: new Date().toISOString(),
+              },
+            ],
+        events: removed
+          ? [
+              {
+                id: 1,
+                subject: id,
+                actor: "admin",
+                action: "remove",
+                created_at: new Date().toISOString(),
+              },
+            ]
+          : [],
+        protectedIds: [],
+      },
+    });
+  });
+  await page.goto("/yara-admin");
+  await page.getByText("Accounts", { exact: true }).click();
+  await page.getByText("Temporary User").click();
+  await page.getByText("Delete immediately").click();
+  const submit = page.getByText("Permanently delete account", { exact: true });
+  const field = page.getByLabel(/Type example/);
+  await field.fill("wrong");
+  await expect(submit).toBeDisabled();
+  await field.fill(login);
+  await submit.click();
+  await expect(page.getByText("Account permanently deleted.")).toBeVisible();
+  await page.getByText("Audit log", { exact: true }).click();
+  await expect(page.getByText("Delete permanently · " + id)).toBeVisible();
+});

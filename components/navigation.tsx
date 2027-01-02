@@ -36,28 +36,35 @@ export function Slider({ route }: { route: string }) {
     bar.querySelectorAll("a").forEach((link) => observer.observe(link));
     const controller = new AbortController(),
       options = { signal: controller.signal };
-    let origin: number | null = null,
+    let pointer: number | null = null,
+      origin = 0,
+      startY = 0,
       dragging = false;
     bar.addEventListener(
       "pointerdown",
       (event) => {
-        if (
-          !event.isPrimary ||
-          event.button !== 0 ||
-          !(event.target as Element).closest("a")
-        )
-          return;
+        if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
+        pointer = event.pointerId;
         origin = event.clientX;
+        startY = event.clientY;
+        // Capture on the original control to preserve taps and avoid transferring touch capture.
+        (
+          (event.target as Element).closest("a,button") ?? bar
+        ).setPointerCapture(pointer);
       },
       options,
     );
     bar.addEventListener(
       "pointermove",
       (event) => {
-        if (origin === null || !event.isPrimary) return;
+        if (pointer !== event.pointerId) return;
         if (!dragging && Math.abs(event.clientX - origin) < 9) return;
+        if (
+          !dragging &&
+          Math.abs(event.clientY - startY) > Math.abs(event.clientX - origin)
+        )
+          return;
         dragging = true;
-        bar.setPointerCapture(event.pointerId);
         pill.classList.add("dragging");
         pill.style.opacity = "1";
         if (!pill.offsetWidth) {
@@ -84,28 +91,46 @@ export function Slider({ route }: { route: string }) {
       options,
     );
     function release(event: PointerEvent) {
-      origin = null;
+      if (pointer !== event.pointerId) return;
+      pointer = null;
       if (!dragging) return;
       dragging = false;
       pill.classList.remove("dragging");
-      const link = document
-        .elementFromPoint(event.clientX, event.clientY)
-        ?.closest("a");
+      move();
+      if (event.type !== "pointerup") return;
+      // Ignore the implicit click browsers dispatch after a touch drag.
+      const suppress = (click: MouseEvent) => {
+        if (click.detail === 0) return;
+        click.preventDefault();
+        click.stopImmediatePropagation();
+      };
+      bar.addEventListener("click", suppress, true);
+      setTimeout(() => bar.removeEventListener("click", suppress, true), 350);
+      bar.addEventListener(
+        "pointerdown",
+        () => bar.removeEventListener("click", suppress, true),
+        { once: true },
+      );
+      const links = Array.from(bar.querySelectorAll("a"));
       if (
-        event.type === "pointerup" &&
-        link &&
-        bar.contains(link) &&
-        !link.hasAttribute("aria-current")
+        !links.length ||
+        Math.abs(event.clientY - startY) > bar.clientHeight * 1.5
       )
-        link.click();
-      else move();
+        return;
+      const distance = (link: HTMLAnchorElement) => {
+        const box = link.getBoundingClientRect();
+        return Math.abs(event.clientX - box.left - box.width / 2);
+      };
+      let target = links.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+      const dx = event.clientX - origin;
+      if (target.hasAttribute("aria-current") && Math.abs(dx) > 28) {
+        target = links[links.indexOf(target) + Math.sign(dx)] ?? target;
+      }
+      if (!target.hasAttribute("aria-current")) target.click();
     }
     bar.addEventListener("pointerup", release, options);
     bar.addEventListener("pointercancel", release, options);
     bar.addEventListener("lostpointercapture", release, options);
-    bar.addEventListener("pointerleave", () => {
-      if (!dragging) origin = null;
-    }, options);
     bar.addEventListener("dragstart", (e) => e.preventDefault(), options);
     return () => {
       observer.disconnect();

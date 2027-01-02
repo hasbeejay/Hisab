@@ -2477,3 +2477,47 @@ select:disabled {
 .operations .admin-tabs button{flex:1;white-space:nowrap;padding-inline:9px}
 .journey .preview strong {color:white}
 @media(prefers-reduced-motion:no-preference){.journey [aria-live]{animation:screen-in .2s ease-out}}
+
+.shell .bottom, .shell .bottom :is(a,button) {
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout:none;
+}
+.shell.admin-shell{padding:0;min-height:100dvh}
+.admin-layout{display:grid;grid-template-columns:234px minmax(0,1fr);max-width:1480px;margin:auto}
+.admin-layout aside{position:sticky;top:0;display:flex;flex-direction:column;gap:22px;height:100dvh;background:var(--glass);border-right:1px solid var(--line);padding:32px 18px}
+.admin-links{display:grid;gap:6px}
+.admin-links button,.admin-layout aside>a{display:flex;align-items:center;gap:10px;border-radius:14px;padding:13px;font-weight:600}
+.admin-links button[aria-current]{background:var(--soft);color:var(--accent)}
+.admin-layout aside>a{margin-top:auto;color:var(--accent)}
+.admin-layout .operations{width:100%;max-width:1140px;padding:32px clamp(14px,3vw,42px);margin:0 auto;align-content:start}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-head i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.admin-head select{width:auto;font-size:14px;min-height:36px}
+.admin-head h2,.operations .panel h2{margin:0;font-size:18px}
+.admin-layout .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-layout .metrics h2{font-size:28px;margin-top:8px}
+.admin-charts{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);gap:16px}
+.admin-charts .panel{display:grid;gap:8px}
+.account-ring{display:grid;place-items:center;width:136px;aspect-ratio:1;border-radius:50%;margin:8px auto}
+.account-ring b{display:grid;place-items:center;border-radius:50%;width:74%;aspect-ratio:1;background:var(--paper);font-size:24px}
+.signup-bars{display:flex;gap:1%;height:166px;margin:24px 0 0;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)}
+.signup-bars>div{flex:1;display:flex;align-items:flex-end;justify-content:center}
+.signup-bars span{width:82%;max-width:36px;position:relative;background:linear-gradient(var(--cyan),var(--accent));border-radius:6px 6px 0 0}
+.signup-bars b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px}
+.admin-state{background:var(--soft);color:var(--accent);border-radius:24px;padding:4px 10px;font-size:13px}
+.admin-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,35%);gap:10px;margin:12px 0}
+.operations .admin-tabs{margin:16px 0}
+.operations .row>*{min-width:0}
+.operations .row strong{text-transform:capitalize}
+.operations .row span:last-child{text-align:right}
+@media(max-width:980px){
+ .admin-layout .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-charts{grid-template-columns:minmax(0,1fr)}
+ .admin-layout{grid-template-columns:minmax(0,1fr)}
+ .admin-layout aside{position:static;height:auto;display:grid;grid-template-columns:1fr auto;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 10px;border:0}
+ .admin-layout aside>small{display:none}
+ .admin-layout aside>a{grid-area:1/2;font-size:13px;padding:6px}
+ .admin-links{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
+ .admin-links button{justify-content:center;gap:4px;font-size:13px;padding:12px 2px}
+ .admin-layout .operations{padding-top:18px;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+}

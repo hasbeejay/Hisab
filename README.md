@@ -177,3 +177,9 @@ If pg_cron is unavailable, schedule `select public.purge_expired_accounts();` wi
 Set the **server-only** environment variable `YARAPAY_ADMIN_IDS` to comma-separated Supabase Auth UUIDs for trusted administrators and configure the existing service key. An empty allowlist denies access. Sign in normally and open `/yara-admin` directly. No navigation link is shown. Remove a UUID from the deployment environment and restart to revoke access.
 
 The overview counts accounts, signups, contact records, ledger entries (including mirrored copies), bills and push devices. Accounts supports searching, filtering, inspection, suspension, reactivation and scheduled deletion or recovery. Listed admins cannot be targeted through the panel. Audit log shows the last 200 lifecycle actions. The report excludes passwords, private notes, amounts and push endpoints. It currently loads the whole account directory per refresh. Add server-side pagination for large deployments.
+
+#### Admin controls and reporting
+
+Apply `20270114000000_admin_controls.sql` before releasing the expanded panel. It adds a service-only RPC for clearing push devices, expiring a QR invite, replaying onboarding and deleting a single account immediately. Applying the migration does not remove any users. The API checks the signed-in admin and blocks protected targets. Immediate removal requires typing the target's current YaraPay login (or UUID for an account without a login). The database checks it under lock before permanently deleting the account and logging the action. The seven-day self-service window and scheduled deletion option remain available.
+
+Registration charts count currently registered accounts by local calendar day. The status ring shows active, suspended and pending accounts. Audit search, account history and JSON downloads use the latest 200 lifecycle events. Exported logs contain account UUIDs and should be handled as private data.
