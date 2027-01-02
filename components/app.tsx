@@ -1,13 +1,12 @@
 "use client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { openScreen } from "./screen-link";
 import { Preferences } from "./preferences";
 import { Install } from "./install";
 import { Friends } from "./friends";
 import { Inbox, Settlement } from "./settlement";
 import { PhotoPicker } from "./photo";
 import { Bell, WifiOff } from "lucide-react";
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect, useMemo } from "react";
 import {
   Settings,
   Plus,
@@ -100,10 +99,15 @@ export default function App(props: Props) {
     };
   }, [auth, onboarding]);
   const owner = data?.profile?.owner_id;
-  const last = data?.notifications
-    ?.map((n) => n.created_at)
-    .sort()
-    .at(-1);
+  const last = useMemo(
+    () =>
+      data?.notifications?.reduce<string | undefined>(
+        (latest, n) =>
+          !latest || n.created_at > latest ? n.created_at : latest,
+        undefined,
+      ),
+    [data?.notifications],
+  );
   useEffect(() => {
     if (!owner || !db || data?.offline) return;
     let pending = false,
@@ -185,7 +189,6 @@ function Workspace({
   id,
   refresh,
 }: Props & { d: Data; refresh: () => Promise<void> }) {
-  const router = useRouter();
   const route = page + "/" + (id ?? "");
   const [previous, remember] = useState(route);
   const [archived, showArchive] = useState(false);
@@ -262,7 +265,7 @@ function Workspace({
   useLayoutEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const saved = meta?.getAttribute("content");
-    meta?.setAttribute("content", theme === "dark" ? "#312c51" : "#f8f4f0");
+    meta?.setAttribute("content", theme === "dark" ? "#193b4b" : "#f2f6f6");
     return () => {
       if (saved) meta?.setAttribute("content", saved);
     };
@@ -274,9 +277,15 @@ function Workspace({
     expenses = page === "expenses",
     settings = page === "settings",
     account = page === "profile";
-  const byId = new Map(d.contacts.map((c) => [c.id, c])),
+  const byId = useMemo(
+      () => new Map(d.contacts.map((c) => [c.id, c])),
+      [d.contacts],
+    ),
     contact = people && id ? byId.get(id) : undefined;
-  const { due, owe, sides, balances, running, rows } = ledger(d.transactions);
+  const { due, owe, sides, balances, running, rows } = useMemo(
+    () => ledger(d.transactions),
+    [d.transactions],
+  );
   const settling = d.contacts.find((c) => c.id === mode?.person);
   const balance = (c: Contact) => balances.get(c.id) ?? 0,
     n = contact ? balance(contact) : 0;
@@ -291,21 +300,32 @@ function Workspace({
   const sign = (v: number) => (v > 0 ? "green" : v < 0 ? "red" : "");
   const status = (v: number) =>
     v > 0 ? "Owes you" : v < 0 ? "You owe" : "Settled";
-  const active = d.contacts.filter((c) => !c.archived);
+  const active = useMemo(
+    () => d.contacts.filter((c) => !c.archived),
+    [d.contacts],
+  );
   const matches = (s: string) =>
     s.toLowerCase().includes(query.trim().toLowerCase());
-  const list = d.contacts
-    .filter(
-      (c) =>
-        (home ? !c.archived : c.archived === (filter === "archived")) &&
-        matches(c.name + " " + (c.phone ?? "") + " " + (c.email ?? "")),
-    )
-    .sort(
-      (a, b) =>
-        Math.abs(balance(b)) - Math.abs(balance(a)) ||
-        a.name.localeCompare(b.name),
-    );
-  const entries = rows.filter((e) => !contact || e.contact_id === id);
+  const list =
+    !home && (!people || contact)
+      ? []
+      : d.contacts
+          .filter(
+            (c) =>
+              (home ? !c.archived : c.archived === (filter === "archived")) &&
+              matches(c.name + " " + (c.phone ?? "") + " " + (c.email ?? "")),
+          )
+          .sort(
+            (a, b) =>
+              Math.abs(balance(b)) - Math.abs(balance(a)) ||
+              a.name.localeCompare(b.name),
+          );
+  const entries =
+    !activity && !contact
+      ? []
+      : contact
+        ? rows.filter((e) => e.contact_id === id)
+        : rows;
   const { youOwe, theyOwe, toSend } = sides.get(contact?.id ?? "") ?? {
     youOwe: 0,
     theyOwe: 0,
@@ -347,15 +367,16 @@ function Workspace({
     (e) =>
       !!e.archived === archived &&
       (!filter || filter === e.kind) &&
-      matches(
-        [
-          byId.get(e.contact_id)?.name,
-          e.day,
-          e.description,
-          e.category,
-          labels[e.kind],
-        ].join(" "),
-      ),
+      (!query ||
+        matches(
+          [
+            byId.get(e.contact_id)?.name,
+            e.day,
+            e.description,
+            e.category,
+            labels[e.kind],
+          ].join(" "),
+        )),
   );
   function create(type: Mode["type"]) {
     open(
@@ -807,7 +828,7 @@ function Workspace({
           }
           onClick={() =>
             !active.length && !contact
-              ? router.push("/people")
+              ? openScreen("/people")
               : create("transaction")
           }
         >

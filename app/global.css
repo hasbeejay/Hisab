@@ -1,9 +1,9 @@
 @import "tailwindcss";
 :root {
-  --plum: #312c51;
-  --violet: #48426d;
-  --apricot: #f0c38e;
-  --coral: #f1aa9b;
+  --ocean: #193b4b;
+  --blue: #2b4f60;
+  --peach: #ffc29d;
+  --coral: #f19a91;
   color-scheme: light dark;
 }
 [data-theme="light"] {
@@ -14,42 +14,29 @@
 }
 :root,
 .shell {
-  --bg: light-dark(#f8f4f0, #282441);
-  --paper: light-dark(#fffdfb, #3b355e);
-  --ink: light-dark(var(--plum), #fff9f3);
-  --sub: light-dark(#645b78, #d5cfe7);
-  --line: light-dark(#e6deea, #5a547c);
-  --accent: light-dark(var(--violet), var(--apricot));
-  --soft: light-dark(#eee9f6, var(--violet));
-  --action: light-dark(var(--violet), var(--apricot));
-  --on-action: light-dark(#fffdfb, var(--plum));
-  --focus: light-dark(#7660af, var(--coral));
+  --bg: light-dark(#f2f6f6, #102631);
+  --paper: light-dark(#ffffff, #1e3b48);
+  --ink: light-dark(var(--ocean), #f6faf9);
+  --sub: light-dark(#506871, #bdcfd4);
+  --line: light-dark(#d5e1e3, #395966);
+  --accent: light-dark(#24576b, #91ded8);
+  --soft: light-dark(#e0ecee, var(--blue));
+  --action: light-dark(#2b4f60, #9fe3da);
+  --on-action: light-dark(#ffffff, var(--ocean));
+  --focus: light-dark(#845460, var(--coral));
   --pos: light-dark(#00683f, #6fe6ab);
   --neg: light-dark(#ab233f, #ffa3ab);
-  --rose: light-dark(#ffdee1, #522d45);
-  --mint: light-dark(#d8f5e6, #153f3b);
+  --rose: light-dark(#fde5e3, #4d303c);
+  --mint: light-dark(#d6f3e9, #123f3e);
   --glass: color-mix(in srgb, var(--paper) 79%, transparent);
-  --edge: light-dark(#ffffffda, #f6ebff26);
+  --edge: light-dark(#ffffffda, #dbecee26);
   --shadow:
-    0 10px 30px light-dark(#312c5110, #18142e38),
+    0 10px 30px light-dark(#193b4b10, #081b2338),
     inset 0 1px 1px light-dark(#fffb, #ffffff10);
   --canvas:
-    radial-gradient(
-      ellipse at 95% 0%,
-      light-dark(#f0c38e73, #78576a70),
-      transparent 46%
-    ),
-    radial-gradient(
-      ellipse at 3% 5%,
-      light-dark(#dcd4f5c9, var(--violet)),
-      transparent 52%
-    ),
-    radial-gradient(
-      ellipse at 88% 66%,
-      light-dark(#f1aa9b38, #4d406966),
-      transparent 55%
-    ),
-    linear-gradient(155deg, light-dark(#fffaf3, var(--plum)), var(--bg));
+    radial-gradient(ellipse 80% 440px at 100% 0%,light-dark(#ead3cbab,#84546040),transparent),
+    radial-gradient(ellipse 90% 540px at 0 0,light-dark(#bcdee4aa,#2b4f60bc),transparent),
+    var(--bg);
 }
 body,
 .shell,
@@ -122,7 +109,7 @@ a svg {
 .primary {
   background: var(--action);
   color: var(--on-action);
-  box-shadow: 0 2px 4px #312c5121;
+  box-shadow: 0 2px 4px #193b4b21;
 }
 .danger {
   background: #a51f39;
@@ -169,15 +156,15 @@ i {
   font-style: normal;
 }
 .brand i {
-  background: var(--plum) url("/icon.svg") center / cover no-repeat;
-  color: var(--apricot);
+  background: var(--ocean) url("/icon.svg") center / cover no-repeat;
+  color: var(--peach);
   box-shadow: inset 0 0 0 1px var(--edge);
   border-radius: 11px;
   width: 35px;
   height: 35px;
 }
 .brand-pay {
-  color: light-dark(#a14944, var(--apricot));
+  color: light-dark(#845460, var(--peach));
 }
 nav a {
   padding: 10px 15px;
@@ -198,7 +185,7 @@ nav a[aria-current] {
   color: var(--sub);
 }
 .avatar {
-  color: var(--plum);
+  color: var(--ocean);
   font-weight: 650;
   font-size: 13px;
   background-size: cover;
@@ -259,7 +246,7 @@ dialog,
   border-radius: 19px;
   background: var(--paper);
   padding: 25px;
-  box-shadow: 0 3px 6px #312c5106;
+  box-shadow: 0 3px 6px #193b4b06;
   min-width: 0;
 }
 .metric div {
@@ -396,7 +383,7 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: #21193982;
+  background: #10263182;
   backdrop-filter: blur(4px);
 }
 form,
@@ -445,7 +432,7 @@ input[type="checkbox"] {
 }
 .auth section {
   padding: 38px;
-  box-shadow: 0 14px 70px #312c5117;
+  box-shadow: 0 14px 70px #193b4b17;
 }
 .auth h1 {
   margin: 36px 0 14px;
@@ -541,8 +528,8 @@ input[type="checkbox"] {
     font-weight: 550;
   }
   .bottom button {
-    background: linear-gradient(135deg, var(--apricot), var(--coral));
-    color: var(--plum);
+    background: linear-gradient(135deg, var(--peach), var(--coral));
+    color: var(--ocean);
     border-radius: 16px;
     padding: 14px;
   }
@@ -670,7 +657,7 @@ input[type="checkbox"] {
 }
 .bell b {
   background: var(--coral);
-  color: var(--plum);
+  color: var(--ocean);
   border-radius: 20px;
   font-size: 11px;
   padding: 1px 5px;
@@ -802,7 +789,7 @@ a {
     stroke-width: 2.5;
   }
   .bottom button {
-    box-shadow: 0 4px 12px #312c5128;
+    box-shadow: 0 4px 12px #193b4b28;
   }
 
   .intro {
@@ -1253,7 +1240,7 @@ header nav {
     gap: 0;
     border-radius: 40px;
     box-shadow:
-      0 6px 26px #312c512a,
+      0 6px 26px #193b4b2a,
       inset 0 1px 1px var(--edge);
     justify-content: space-between;
   }
@@ -1275,7 +1262,7 @@ header nav {
     padding: 13px;
     margin: 0 4px;
     box-shadow:
-      0 3px 10px #3325473a,
+      0 3px 10px #1839483a,
       inset 0 2px 3px #ffffff52;
   }
   .bottom button svg {
@@ -1420,16 +1407,16 @@ header nav {
   box-shadow:
     inset 1px 1px 1px #fff7,
     inset -1px -1px 1px #ffffff36,
-    0 3px 8px #22184216;
+    0 3px 8px #122c3916;
   backdrop-filter: blur(8px) saturate(150%) contrast(108%);
 }
 .page-body {
-  animation: enter-page 0.24s ease-out;
+  animation: enter-page 0.14s ease-out;
 }
 @keyframes enter-page {
   from {
-    opacity: 0.45;
-    transform: translateY(6px);
+    opacity: 0.85;
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -1461,7 +1448,7 @@ header nav {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  background: var(--plum);
+  background: var(--ocean);
   border-radius: 16px;
   margin-top: 14px;
 }
@@ -1542,8 +1529,8 @@ header nav {
 }
 .slider {
   transition:
-    transform 0.44s cubic-bezier(0.22, 1.24, 0.38, 1),
-    width 0.32s ease,
+    transform 0.28s cubic-bezier(0.22, 1.24, 0.38, 1),
+    width 0.22s ease,
     opacity 0.18s,
     scale 0.22s;
 }
@@ -1563,7 +1550,7 @@ header nav {
   scale: 1.13 1.12;
   box-shadow:
     inset 0 1px 5px #fff9,
-    0 5px 14px #312c5122;
+    0 5px 14px #193b4b22;
 }
 @media (prefers-reduced-motion: reduce) {
   .shell nav .slider.dragging {
@@ -2171,4 +2158,85 @@ select:disabled {
 }
 @media (max-width: 400px) {
   .page-transactions .intro .actions svg, .profile-actions svg { display: none; }
+}
+
+/* Coastal palette, layered surfaces and ledger motion */
+.shell .panel, .shell .connections, .auth > section, dialog {
+  border: 1px solid color-mix(in srgb,var(--line) 70%,var(--edge));
+  background: color-mix(in srgb,var(--paper) 94%,transparent);
+  backdrop-filter: none;
+  box-shadow: 0 6px 24px #10263109, inset 0 1px var(--edge);
+  border-radius: 22px;
+}
+.auth > section { position: relative; isolation: isolate; overflow: hidden; border-radius: 30px }
+.auth > section::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 142px; z-index: -1;
+  background: radial-gradient(circle at 93% -40%,#ffc29d77 0 27%,#ead3cb33 27% 38%,transparent 38%),
+              linear-gradient(to bottom,var(--soft),transparent);
+}
+.shell .summary .metric {
+  background: linear-gradient(125deg,color-mix(in srgb,var(--tint) 60%,var(--paper)),var(--tint));
+  border-color: color-mix(in srgb,var(--tone) 14%,transparent);
+  box-shadow: inset 0 1px var(--edge);
+  border-radius: 21px;
+}
+.metric::after { display:none }
+.metric .ribbons {
+  position:absolute; bottom:-12%; right:-12%; width:82%; height:56%; pointer-events:none;
+  stroke:currentColor; stroke-width:1.2; fill:none; opacity:.16; z-index:-1;
+}
+.outgoing .ribbons { transform:scaleX(-1) }
+.bilateral .ribbons { display:none }
+.metric i { background: color-mix(in srgb,var(--tone) 10%,transparent) }
+.metric strong { letter-spacing:-.045em }
+.shell .heading h2, .shell .panel h2 { letter-spacing:-.025em }
+.shell .intro h1 { letter-spacing:-.045em }
+.shell .row .avatar, .shell .category { border-radius: 15px }
+.shell .row .right { font-variant-numeric: tabular-nums }
+.shell .empty { display:grid; place-content:center; justify-items:center; gap:14px; text-align:center }
+.shell .empty::before {
+  content:""; width:50px; height:50px; border-radius:18px;
+  background: var(--soft) url("/icon.svg") center/32px no-repeat;
+}
+.shell .profile-card, .shell .connect-choice {
+  background: linear-gradient(120deg,var(--paper) 35%,color-mix(in srgb,var(--soft) 70%,var(--paper)));
+}
+.shell .filters :is(input,select), dialog :is(input,select,textarea), .auth input {
+  border-radius: 15px; background-color: color-mix(in srgb,var(--paper) 86%,transparent);
+}
+.shell .bottom, .shell header nav, .shell .tools {
+  background-color: color-mix(in srgb,var(--paper) 84%,transparent);
+  box-shadow: 0 9px 28px #1026311a,inset 0 1px var(--edge);
+}
+.shell nav .slider { background-color: color-mix(in srgb,var(--accent) 9%,transparent) }
+.shell .bottom button { background:linear-gradient(140deg,#ffc29d,#f19a91); color:#193b4b }
+.scan-frame { position:relative; overflow:hidden; border-radius:18px }
+.scan-frame video { display:block; width:100% }
+@media (prefers-reduced-motion:no-preference) {
+  .page-body { animation: arrive .24s ease-out }
+  .page-body > :is(.summary,.people-actions,.panel,.home-directory,.activity-tabs),
+  .auth > section { animation: arrive .32s cubic-bezier(.22,.8,.3,1) backwards }
+  .page-body > :is(.panel,.home-directory) { animation-delay:45ms }
+  .shell .metric strong, .bell b, .unread-dot { animation: pop-in .36s ease-out }
+  .metric .ribbons path { stroke-dasharray:260; animation: draw-flow .8s ease-out }
+  .panel .row:nth-of-type(-n+6) { animation: arrive .28s ease-out backwards }
+  .panel .row:nth-of-type(2) { animation-delay:40ms }
+  .panel .row:nth-of-type(3) { animation-delay:75ms }
+  dialog[open], .toast { animation: lift-in .26s cubic-bezier(.18,.85,.28,1) }
+  dialog[open]::backdrop { animation: fade-in .2s both }
+  .scan-frame::after {
+    content:""; position:absolute; inset:8% 7% auto; height:2px; background:#9fe3da;
+    box-shadow:0 0 12px #9fe3da; animation: scan-line 1.7s ease-in-out infinite alternate;
+  }
+  :is(button,.primary,.outline-btn,nav a,.tools a) { transition: scale .16s ease, background-color .18s, color .18s }
+  :is(button,.primary,.outline-btn,nav a,.tools a):active { scale:.96 }
+}
+@keyframes arrive { from { opacity:.45; translate:0 9px } }
+@keyframes pop-in { from { opacity:.35; scale:.94 } 65% { scale:1.025 } }
+@keyframes draw-flow { from { stroke-dashoffset:260 } }
+@keyframes lift-in { from { opacity:.3; translate:0 26px } }
+@keyframes fade-in { from { opacity:0 } }
+@keyframes scan-line { to { top:90% } }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
 }

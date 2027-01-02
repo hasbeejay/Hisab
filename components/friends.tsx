@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./screen-link";
 import { useState } from "react";
 import { Copy, UserRoundPlus } from "lucide-react";
 import { db, type Data } from "../lib/data";

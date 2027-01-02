@@ -33,8 +33,8 @@ begin
  if (select net from public.dashboard) is distinct from 132000::numeric then raise exception 'Incorrect sender balance'; end if;
  perform set_config('request.jwt.claim.sub',b::text,true);
  if (select net from public.dashboard) is distinct from -132000::numeric or
- not exists(select from public.notifications where amount=120000 and kind='share' and delta=-120000 and not seen) or
- not exists(select from public.notifications where amount=12000 and event='updated' and kind='borrowed')
+ not exists(select from public.notifications where amount=120000 and kind='share' and event='split a bill with you' and delta=-120000 and not seen) or
+ not exists(select from public.notifications where amount=12000 and event='updated a transaction' and details->>'type'='transaction' and kind='borrowed')
  then raise exception 'Recipient mirror or notification missing'; end if;
  delete from public.transactions where origin is not null;
  if found then raise exception 'Recipient could delete mirrors'; end if;

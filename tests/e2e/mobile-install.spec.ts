@@ -181,3 +181,33 @@ test("new accounts have aligned mobile actions and a clear navigation bar", asyn
     }
   }
 });
+
+test("tabs and friend ledgers switch without requesting server pages", async ({
+  page,
+}) => {
+  await setupLedger(page);
+  const requests: string[] = [];
+  page.on("request", (req) => {
+    if (
+      req.resourceType() === "document" ||
+      new URL(req.url()).searchParams.has("_rsc")
+    )
+      requests.push(req.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/overview");
+  await expect(page.locator(".page-overview")).toBeVisible();
+  for (const route of ["transactions", "profile", "people"]) {
+    await page.locator('nav.bottom a[href="/' + route + '"]').click();
+    await expect(page.locator(".page-" + route)).toBeVisible();
+  }
+  await page.locator('a[href="/people/0"]').first().click();
+  await expect(page.locator(".summary.bilateral")).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "People", exact: true }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(page.locator(".summary.bilateral")).toBeVisible();
+  expect(requests).toHaveLength(1);
+});

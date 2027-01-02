@@ -110,3 +110,14 @@ export async function verifyUserToken(token: string) {
   if (error || !data.user) return null;
   return data.user;
 }
+
+export async function sendStoredNotification(id: string) {
+  const { data, error } = await admin()
+    .from("notifications")
+    .select("id,owner_id,actor_name,event,amount,currency,details,seen")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw Error("Could not load push notification.");
+  if (!data) return { sent: 0, removed: 0, skipped: "Notification unavailable." };
+  return sendPushForNotification(data);
+}

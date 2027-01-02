@@ -15,7 +15,7 @@ export type Friendship = {
 };
 export type Notice = {
   details?: {
-    type: "request" | "payment";
+    type: "request" | "payment" | "transaction";
     you_owe: number;
     they_owe: number;
     remaining: number;

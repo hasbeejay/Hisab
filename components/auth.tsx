@@ -1,5 +1,5 @@
 import { loginIdentifier } from "../lib/identity";
-import Link from "next/link";
+import Link from "./screen-link";
 import { Install } from "./install";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";

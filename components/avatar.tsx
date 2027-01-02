@@ -1,10 +1,10 @@
 const colors = [
-  "var(--apricot)",
-  "#ded4fa",
+  "var(--peach)",
+  "#b9dce4",
   "var(--coral)",
-  "#f9d9bf",
-  "#c1b7e0",
-  "#f5c8ce",
+  "#ead3cb",
+  "#bdc7c9",
+  "#efc1c6",
 ];
 
 export function Avatar({

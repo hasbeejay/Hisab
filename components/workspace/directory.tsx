@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "../screen-link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { Avatar } from "../avatar";
 import type { Contact } from "../../lib/data";

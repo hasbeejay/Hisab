@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./screen-link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { QrCode, ScanLine, X } from "lucide-react";
@@ -291,7 +291,7 @@ function Scanner({
           <X />
         </Button>
       </div>
-      <video ref={video} muted playsInline />
+      <div className="scan-frame"><video ref={video} muted playsInline /></div>
       <p role="status">
         {error || "Center their QR code. Check their name before connecting."}
       </p>

@@ -1,6 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   pushConfigured,
+  sendStoredNotification,
   sendPushForNotification,
 } from "../../../../lib/push-server";
 import type { PushSubject } from "../../../../lib/push-format";
@@ -20,13 +21,31 @@ export async function POST(request: Request) {
       { error: "Push notifications are not configured." },
       { status: 503 },
     );
+  const signature = request.headers.get("x-yarapay-signature");
+  if (signature) {
+    const payload = (await request.json().catch(() => null))?.payload;
+    if (
+      typeof payload !== "string" ||
+      !/^[a-f0-9-]{36}:\d{10}$/.test(payload) ||
+      !sameSecret(
+        signature,
+        createHmac("sha256", secret).update(payload).digest("hex"),
+      ) ||
+      Math.abs(Date.now() / 1000 - Number(payload.split(":")[1])) > 120
+    )
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    return Response.json(await sendStoredNotification(payload.split(":")[0]));
+  }
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!sameSecret(token, secret))
     return Response.json({ error: "Unauthorized." }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as
-    | { type?: string; record?: PushSubject & { owner_id?: string; seen?: boolean } }
+    | {
+        type?: string;
+        record?: PushSubject & { owner_id?: string; seen?: boolean };
+      }
     | (PushSubject & { owner_id?: string; seen?: boolean })
     | null;
   if (!body || typeof body !== "object")
@@ -45,9 +64,6 @@ export async function POST(request: Request) {
     const result = await sendPushForNotification(record);
     return Response.json(result);
   } catch (err) {
-    return Response.json(
-      { error: (err as Error).message },
-      { status: 500 },
-    );
+    return Response.json({ error: (err as Error).message }, { status: 500 });
   }
 }

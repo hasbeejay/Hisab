@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import Link from "next/link";
+import Link from "./screen-link";
 import { decimal, minor, settle, ledger, labels } from "../lib/ledger";
 import {
   type Data,
@@ -377,7 +377,7 @@ export function Inbox({
                   your ledger. Don’t enter it twice.
                 </p>
               )}
-              {info.type === "payment" && (
+              {info.type !== "request" && (
                 <p>
                   {info.remaining === 0
                     ? "Fully settled at the time"

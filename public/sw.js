@@ -1,4 +1,4 @@
-const version = "hisab-v8";
+const version = "hisab-v9";
 const shell = "/hisab-shell";
 const assets = ["/offline.html", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 

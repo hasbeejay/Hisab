@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "../screen-link";
 import {
   ArrowDownLeft,
   ArrowRight,

@@ -27,10 +27,30 @@ function Metric({
         </i>
         {title}
       </div>
-      <strong className={positive ? "green" : "red"}>
+      <svg
+        className="ribbons"
+        aria-hidden="true"
+        viewBox="0 0 180 64"
+        preserveAspectRatio="none"
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-5 ${12 + i * 6} C62 ${99 - i * 3} 100 ${-25 + i * 6} 186 ${18 + i * 5}`}
+          />
+        ))}
+      </svg>
+      <strong
+        key={hidden ? "hidden" : value}
+        className={positive ? "green" : "red"}
+      >
         {hidden ? "••••" : money(value)}
       </strong>
-      {count !== undefined && <small>{count} {count === 1 ? "contact" : "contacts"}</small>}
+      {count !== undefined && (
+        <small>
+          {count} {count === 1 ? "contact" : "contacts"}
+        </small>
+      )}
     </section>
   );
 }
