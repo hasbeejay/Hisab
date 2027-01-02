@@ -17,13 +17,16 @@ export function Friends({
   const [busy, lock] = useState(false),
     [message, set] = useState("");
   const profile = d.profile!,
-    code = profile.friend_code!;
+    code = d.username ? d.username + "@yarapay" : profile.friend_code!;
   async function act(operation: string, target: string) {
     if (busy) return;
     lock(true);
     set("");
     try {
-      const { error } = await db!.rpc("friend_action", { operation, target });
+      const { error } =
+        operation === "request" && target.endsWith("@yarapay")
+          ? await db!.rpc("request_by_handle", { handle: target })
+          : await db!.rpc("friend_action", { operation, target });
       if (error) throw Error(error.message);
       await refresh();
       lock(false);
@@ -60,11 +63,14 @@ export function Friends({
         className="actions"
         onSubmit={(e) => {
           e.preventDefault();
-          const target = String(
-            new FormData(e.currentTarget).get("code"),
-          ).trim();
-          if (!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(target)) {
-            set("Paste a valid friend code.");
+          const target = String(new FormData(e.currentTarget).get("code"))
+            .trim()
+            .toLowerCase();
+          if (
+            !/^[a-z0-9][a-z0-9_]{2,29}@yarapay$/.test(target) &&
+            !/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(target)
+          ) {
+            set("Enter a YaraPay ID or friend code.");
             return;
           }
           void act("request", target);
@@ -76,7 +82,7 @@ export function Friends({
           key={scanned}
           defaultValue={scanned}
           name="code"
-          placeholder="Paste friend code"
+          placeholder="friend@yarapay"
           autoComplete="off"
         />
         <Button disabled={busy}>

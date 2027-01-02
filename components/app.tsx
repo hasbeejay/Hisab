@@ -39,6 +39,7 @@ import {
   read,
   markPaid,
   save,
+  saveTheme,
   type Data,
   type Contact,
 } from "../lib/data";
@@ -53,7 +54,7 @@ export default function App(props: Props) {
   const [data, set] = useState<Data>(),
     [error, fail] = useState("");
   const onboarding = page === "onboarding";
-  const auth = ["", "login", "register", "recover", "reset"].includes(page);
+  const auth = ["", "login", "register"].includes(page);
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
       void navigator.serviceWorker
@@ -179,6 +180,12 @@ export default function App(props: Props) {
     <Workspace
       {...props}
       d={data}
+      onTheme={async (theme) => {
+        if (!owner) throw Error("Sign in to change your theme.");
+        await saveTheme(owner, theme);
+        set(current => current?.profile?.owner_id === owner
+          ? {...current, profile:{...current.profile, theme}} : current);
+      }}
       refresh={async () => {
         const latest = await read();
         if (latest.profile?.owner_id === owner) set(latest);
@@ -191,8 +198,9 @@ function Workspace({
   d,
   page,
   id,
+  onTheme,
   refresh,
-}: Props & { d: Data; refresh: () => Promise<void> }) {
+}: Props & { onTheme:(theme:string)=>Promise<void>; d: Data; refresh: () => Promise<void> }) {
   const route = page + "/" + (id ?? "");
   const [previous, remember] = useState(route);
   const [archived, showArchive] = useState(false);
@@ -259,7 +267,8 @@ function Workspace({
     search = inDirectory ? searchPeople : searchEntries,
     choose = inDirectory ? filterPeople : filterEntries,
     [hidden, hide] = useState(privacy),
-    theme = profile.theme,
+    [previewTheme, preview] = useState<string>(),
+    theme = previewTheme ?? profile.theme,
     [error, fail] = useState("");
   if (previous !== route) {
     remember(route);
@@ -493,7 +502,6 @@ function Workspace({
     <div
       data-motion={motion ? "reduced" : "system"}
       data-theme={theme}
-      data-font={profile.font ?? "system"}
       className={"shell page-" + page}
     >
       <header>
@@ -619,6 +627,7 @@ function Workspace({
               </>
             )}
             {(contact || (activity && !!active.length)) && addEntry}
+            {contact && !contact.archived && splitBill}
             {(activity || expenses) && !active.length && addPerson}
             {!!active.length && (activity || expenses || home) && splitBill}
           </div>
@@ -677,7 +686,7 @@ function Workspace({
               <div className="grow">
                 <strong className="profile-name">{profile.name}</strong>
                 <small>
-                  {d.username && "@" + d.username + " · "}
+                  {d.username && d.username + "@yarapay · "}
                   {profile.currency}
                 </small>
               </div>
@@ -708,6 +717,7 @@ function Workspace({
         )}
         {account && (
           <FriendQR
+            username={d.username}
             profile={profile}
             refresh={refresh}
             addContact={addPerson}
@@ -834,7 +844,7 @@ function Workspace({
         )}
         {settings && (
           <div className="settings-stack">
-            <Preferences profile={profile} refresh={refresh} />
+            <Preferences theme={theme} preview={preview} onTheme={onTheme} />
             <DeviceSettings
               motion={motion}
               privacy={privacy}

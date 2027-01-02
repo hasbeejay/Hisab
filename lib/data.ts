@@ -36,7 +36,6 @@ export type Notice = {
   seen: boolean;
 };
 export type Profile = {
-  font?: "system" | "rounded" | "serif";
   owner_id?: string;
   friend_code?: string;
   name: string;
@@ -201,6 +200,20 @@ export async function read(): Promise<Data> {
     throw err;
   }
 }
+export async function saveTheme(owner: string, theme: string) {
+  requireOnline();
+  const {error} = await db!.from("profiles").update({theme}).eq("owner_id",owner).select("theme").single();
+  if(error) throw Error(error.message);
+  try {
+    const key = cachePrefix + owner;
+    const snapshot = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (snapshot?.data?.profile?.owner_id === owner) {
+      snapshot.data.profile.theme = theme;
+      localStorage.setItem(key, JSON.stringify(snapshot));
+    }
+  } catch { /* Offline storage is optional. */ }
+}
+
 export async function save(
   table: "profiles" | "contacts" | "transactions" | "expenses",
   op: Action,

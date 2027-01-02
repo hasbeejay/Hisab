@@ -5,6 +5,15 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 insert into public.profiles(name) values('Owner');
 insert into public.contacts(id,name) values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','A');
+update public.profiles set avatar='data:image/jpeg;base64,/9j/2Q==';
+update public.contacts set avatar='data:image/jpeg;base64,/9j/2Q==';
+update public.contacts set avatar='https://'||repeat('x',500);
+do $$ begin
+ begin
+ update public.profiles set avatar='https://'||repeat('x',501);
+ raise exception 'Long URL accepted';
+ exception when check_violation then null; end;
+end $$;
 insert into public.transactions(id,contact_id,kind,currency,amount,category,day)
 values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','lent','PKR',500,'Loan',current_date);
 update public.transactions set amount=600 where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';

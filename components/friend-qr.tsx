@@ -6,11 +6,13 @@ import { qrFriend, type Profile } from "../lib/data";
 import { Button } from "./ui/button";
 export function FriendQR({
   profile,
+  username,
   scanned,
   refresh,
   addContact,
 }: {
   profile: Profile;
+  username?: string;
 
   scanned: (code: string) => void;
   refresh: () => Promise<void>;
@@ -115,13 +117,17 @@ export function FriendQR({
           {invite && (
             <div className="invite">
               <QRCodeSVG
-                value={"yarapay:connect:" + invite}
+                value={
+                  "yarapay:connect:" +
+                  invite +
+                  (username ? ":" + username + "@yarapay" : "")
+                }
                 size={184}
                 marginSize={4}
                 level="M"
                 title="YaraPay connection code"
               />
-              <strong>{profile.name}</strong>
+              <strong>{username ? username + "@yarapay" : profile.name}</strong>
               <small>
                 {
                   "Show only to the person you want to connect with. One scan connects both accounts. Expires in two minutes."
@@ -247,7 +253,7 @@ function Scanner({
           );
           if (result) {
             const match =
-              /^(?:yarapay|hisab):(friend|connect):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(
+              /^(?:yarapay|hisab):(friend|connect):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?::[a-z0-9_]{3,30}@yarapay)?$/i.exec(
                 result.data,
               );
             const code = match?.[2]?.toLowerCase();

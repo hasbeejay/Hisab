@@ -34,11 +34,11 @@ test("landing and auth screens are reachable", async ({ page }) => {
     page.getByRole("heading", { name: "Create an account" }),
   ).toBeVisible();
 
+  await page.getByLabel("Name", { exact: true }).fill("Sara Ali");
+  await page.getByLabel("Username", { exact: true }).fill("Sara_01");
+  await expect(page.getByText("Your ID is sara_01@yarapay")).toBeVisible();
   await page.goto("/recover");
-  await expect(
-    page.getByRole("heading", { name: "Recover password" }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("home shows two balance cards and people balances only", async ({
@@ -303,7 +303,7 @@ test("notifications explain the breakdown and can settle a request", async ({
   ).toBeVisible();
 });
 
-test("app settings: theme, font, about and no shared expenses section", async ({
+test("app settings: theme, about and no shared expenses section", async ({
   page,
 }) => {
   await openLedger(page, "/settings");
@@ -312,14 +312,14 @@ test("app settings: theme, font, about and no shared expenses section", async ({
   ).toBeVisible();
   await expect(page.getByText("Shared expenses")).toHaveCount(0);
   await expect(page.getByText("Theme", { exact: true })).toBeVisible();
-  await expect(page.getByText("Font", { exact: true })).toBeVisible();
+  await expect(page.getByText("Font", { exact: true })).toHaveCount(0);
 
   const shell = page.locator(".shell");
   await page.getByRole("button", { name: "Dark" }).click();
   await expect(shell).toHaveAttribute("data-theme", "dark");
 
-  await page.getByLabel("Font").selectOption("serif");
-  await expect(shell).toHaveAttribute("data-font", "serif");
+  await page.getByRole("button", { name: "Light" }).click();
+  await expect(shell).toHaveAttribute("data-theme", "light");
 
   await page.locator(".about summary").click();
   await expect(page.getByText("Every rupee accounted for.")).toBeVisible();
@@ -456,4 +456,25 @@ test("sign out confirms and ends only the current session", async ({
   page.once("dialog", (dialog) => dialog.accept());
   await signOut.click();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("friend ledger opens a two-person split", async ({ page }) => {
+  await openLedger(page, "/people/0");
+  await page.getByRole("button", { name: "Split bill", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Split a bill" });
+  await dialog.getByLabel(/Bill total/).fill("2400");
+  await expect(dialog.getByText("Participants · 2")).toBeVisible();
+  await expect(
+    dialog.locator(".participant", { hasText: "Sara Khan" }),
+  ).toContainText("Rs. 1,200");
+});
+
+test("download individual hisab with filtered entries", async ({ page }) => {
+  await openLedger(page, "/people/0");
+  await page.getByLabel("Search", { exact: true }).fill("nomatch");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Hisab PDF" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("YaraPay-Sara-Khan-hisab.pdf");
+  expect(await file.failure()).toBeNull();
 });

@@ -1,7 +1,7 @@
 -- Minimal Supabase Auth stand-in for local/CI PostgreSQL test runs.
 -- Never run this against a real Supabase project.
 create schema if not exists auth;
-create table if not exists auth.users(id uuid primary key);
+create table if not exists auth.users(id uuid primary key,email text);
 
 do $$
 begin

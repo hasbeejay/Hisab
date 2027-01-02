@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Archive, ArchiveRestore, Trash2, UserRoundMinus } from "lucide-react";
+import {
+  Download,
+  Archive,
+  ArchiveRestore,
+  Trash2,
+  UserRoundMinus,
+} from "lucide-react";
 import { db, requireOnline, save, type Data, type Contact } from "../lib/data";
 import { draftsFor } from "../lib/drafts";
 import { Button } from "./ui/button";
@@ -84,6 +90,27 @@ export function ContactActions({
   }
   return (
     <section className="panel contact-actions" aria-label="Contact options">
+      <Button
+        variant="outline"
+        className="statement-download"
+        disabled={busy}
+        onClick={async () => {
+          if (busy) return;
+          lock(true);
+          fail("");
+          try {
+            const { downloadStatement } = await import("../lib/statement");
+            downloadStatement(data, person);
+          } catch {
+            fail("Couldn’t generate the PDF. Reconnect and try again.");
+          } finally {
+            lock(false);
+          }
+        }}
+      >
+        <Download size={18} />
+        Download Hisab PDF
+      </Button>
       {linked ? (
         <Button
           variant="ghost"

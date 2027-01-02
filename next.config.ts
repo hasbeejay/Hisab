@@ -2,7 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return [{ source: "/demo/:path*", destination: "/", permanent: true }];
+    return [
+      {
+        source: "/:old(recover|reset)",
+        destination: "/login",
+        permanent: false,
+      },
+      { source: "/demo/:path*", destination: "/", permanent: true },
+    ];
   },
   poweredByHeader: false,
   async headers() {

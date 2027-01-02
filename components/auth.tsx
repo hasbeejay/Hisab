@@ -1,11 +1,11 @@
 import { loginIdentifier } from "../lib/identity";
 import Link from "./screen-link";
 import { Install } from "./install";
-import { useState } from "react";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { ArrowRight, Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { Button } from "./ui/button";
-import { db } from "../lib/data";
-import { z } from "zod";
+import { db, save } from "../lib/data";
+
 export function Brand() {
   return (
     <div className="brand">
@@ -16,22 +16,58 @@ export function Brand() {
     </div>
   );
 }
+
+function subscribeTheme(listener: () => void) {
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
+function readTheme() {
+  try {
+    const saved = localStorage.getItem("yarapay-access-theme");
+    return saved === "light" || saved === "dark" ? saved : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function Auth({ page }: { page: string }) {
-  const [visible, reveal] = useState(false);
-  const [msg, set] = useState(""),
-    [busy, lock] = useState(false);
-  const title: Record<string, string> = {
-    login: "Welcome back",
-    register: "Create an account",
-    recover: "Recover password",
-    reset: "Set new password",
-  };
+  const register = page === "register";
+  const [visible, reveal] = useState(false),
+    [busy, lock] = useState(false),
+    [msg, set] = useState(""),
+    [username, edit] = useState("");
+  const [selection, choose] = useState<"dark" | "light">();
+  const saved = useSyncExternalStore(subscribeTheme, readTheme, () => undefined);
+  const theme = selection ?? saved;
+  const handle = username.trim().toLowerCase();
   return (
-    <main className="auth">
+    <main className="auth access" data-theme={theme}>
       <section>
-        <Link href="/">
-          <Brand />
-        </Link>
+        <header>
+          <Link href="/">
+            <Brand />
+          </Link>
+          <button
+            type="button"
+            aria-label="Toggle color theme"
+            onClick={(e) => {
+              const dark =
+                getComputedStyle(e.currentTarget).colorScheme === "dark" ||
+                (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
+              const next = dark ? "light" : "dark";
+              choose(next);
+              try {
+                localStorage.setItem("yarapay-access-theme", next);
+              } catch {
+                /* Session only. */
+              }
+            }}
+          >
+            <Sun />
+            <Moon />
+          </button>
+        </header>
         {!page ? (
           <>
             <h1>
@@ -45,7 +81,7 @@ export function Auth({ page }: { page: string }) {
             </p>
             <Link className="primary" href="/register">
               Create account <ArrowRight />
-            </Link>{" "}
+            </Link>
             <Link className="outline-btn" href="/login">
               Log in
             </Link>
@@ -53,156 +89,149 @@ export function Auth({ page }: { page: string }) {
           </>
         ) : (
           <>
-            <h1>{title[page]}</h1>
+            <h1>{register ? "Create an account" : "Welcome back"}</h1>
+            <p>
+              {register
+                ? "Choose your YaraPay ID to start sharing ledgers."
+                : "Log in to see your balances and shared bills."}
+            </p>
             {!db && (
-              <div className="account-preview">
-                <p>Account access is temporarily unavailable.</p>
-              </div>
+              <p role="alert">Account access is temporarily unavailable.</p>
             )}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (busy) return;
+                if (busy || !db) return;
                 lock(true);
                 set("");
                 try {
-                  if (!db)
-                    throw Error("Account access is temporarily unavailable.");
-                  const f = new FormData(e.currentTarget),
-                    email =
-                      page === "recover"
-                        ? z.email().parse(f.get("email"))
-                        : page === "reset"
-                          ? ""
-                          : loginIdentifier(
-                              String(f.get("username")),
-                              page === "register",
-                            ),
-                    password = String(f.get("password"));
-
-                  const auth = db.auth;
-                  const result =
-                    page === "recover"
-                      ? await auth.resetPasswordForEmail(email, {
-                          redirectTo: location.origin + "/reset",
-                        })
-                      : page === "reset"
-                        ? await auth.updateUser({ password })
-                        : page === "register"
-                          ? await auth.signUp({
-                              email,
-                              password,
-                              options: {
-                                emailRedirectTo:
-                                  location.origin + "/onboarding",
-                              },
-                            })
-                          : await auth.signInWithPassword({ email, password });
-                  if (result.error) throw Error(result.error.message);
-                  if (page === "recover")
-                    set("Check your email for a link to continue.");
-                  else if (
-                    page === "register" &&
-                    !(await auth.getSession()).data.session
-                  )
-                    set(
-                      "Username signup needs email confirmation turned off in Supabase. Contact the app owner.",
-                    );
-                  else location.replace("/overview");
+                  const form = new FormData(e.currentTarget);
+                  const name = String(form.get("name") ?? "").trim();
+                  if (register && (!name || name.length > 80))
+                    throw Error("Enter your name.");
+                  const email = loginIdentifier(username, register),
+                    password = String(form.get("password"));
+                  if (register) {
+                    const result = await db.auth.signUp({
+                      email,
+                      password,
+                      options: { data: { display_name: name } },
+                    });
+                    if (result.error) throw result.error;
+                    if (!result.data.session)
+                      throw Error(
+                        "Couldn’t start your session. Try logging in.",
+                      );
+                    try {
+                      await save("profiles", "insert", "", {
+                        name,
+                        currency: "PKR",
+                        theme: theme ?? "light",
+                      });
+                    } catch {
+                      location.replace("/onboarding");
+                      return;
+                    }
+                  } else {
+                    const { error } = await db.auth.signInWithPassword({
+                      email,
+                      password,
+                    });
+                    if (error) throw error;
+                  }
+                  location.replace("/overview");
                 } catch (err) {
                   set((err as Error).message);
-                } finally {
                   lock(false);
                 }
               }}
             >
-              {(page === "login" || page === "register") && (
+              {register && (
                 <label>
-                  Username
+                  Name
                   <input
                     required
-                    name="username"
-                    disabled={!db}
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    autoCorrect="off"
+                    maxLength={80}
+                    name="name"
+                    autoComplete="name"
+                    placeholder="Your full name"
+                  />
+                </label>
+              )}
+              <label htmlFor="username">Username</label>
+              <div className="id-field">
+                <input
+                  id="username"
+                  name="username"
+                  value={username}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoCorrect="off"
+                  required
+                  maxLength={register ? 30 : 254}
+                  placeholder={register ? "yourname" : "Username or YaraPay ID"}
+                  onChange={(e) =>
+                    edit(
+                      register
+                        ? e.target.value.toLowerCase().replace(/@yarapay$/, "")
+                        : e.target.value,
+                    )
+                  }
+                />
+                {register && <span>@yarapay</span>}
+              </div>
+              {register && (
+                <small aria-live="polite">
+                  {/^[a-z0-9][a-z0-9_]{2,29}$/.test(handle)
+                    ? "Your ID is " + handle + "@yarapay"
+                    : "Use 3–30 letters, digits or underscores."}
+                </small>
+              )}
+              <div className="login-secret">
+                <label htmlFor="login-password">Password</label>
+                <div>
+                  <input
+                    id="login-password"
+                    required
+                    minLength={register ? 8 : 1}
+                    name="password"
+                    type={visible ? "text" : "password"}
+                    autoComplete={
+                      register ? "new-password" : "current-password"
+                    }
                     placeholder={
-                      page === "login"
-                        ? "Username or existing email"
-                        : "Choose your username"
+                      register ? "At least 8 characters" : "Enter your password"
                     }
                   />
-                  {page === "register" && (
-                    <small>
-                      3–30 letters, digits or underscores. Save your password.
-                      Username-only accounts cannot reset it by email.
-                    </small>
-                  )}
-                </label>
-              )}
-              {page === "recover" && (
-                <label>
-                  Email
-                  <input
-                    disabled={!db}
-                    required
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                  />
-                </label>
-              )}
-              {page !== "recover" && (
-                <div className="login-secret">
-                  <label htmlFor="login-password">Password</label>
-                  <div>
-                    <input
-                      id="login-password"
-                      disabled={!db}
-                      required
-                      minLength={page === "login" ? 1 : 8}
-                      name="password"
-                      type={visible ? "text" : "password"}
-                      autoComplete={
-                        page === "login" ? "current-password" : "new-password"
-                      }
-                    />
-                    <button
-                      type="button"
-                      aria-label={
-                        visible ? "Hide characters" : "Show characters"
-                      }
-                      aria-pressed={visible}
-                      onClick={() => reveal(!visible)}
-                    >
-                      {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                  {page !== "login" && (
-                    <small>Use at least 8 characters.</small>
-                  )}
+                  <button
+                    type="button"
+                    aria-label={visible ? "Hide characters" : "Show characters"}
+                    aria-pressed={visible}
+                    onClick={() => reveal(!visible)}
+                  >
+                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
                 </div>
-              )}
-              <Button disabled={busy || !db}>
-                {busy
-                  ? "Please wait…"
-                  : page === "login"
-                    ? "Log in"
-                    : page === "recover"
-                      ? "Send recovery link"
-                      : title[page]}
-              </Button>
-              <div role="status">{msg}</div>
-            </form>
-            {page === "login" ? (
-              <div className="login-links">
-                <Link href="/recover">Recover an email account</Link>
-                <Link href="/register">Create account</Link>
+                {register && (
+                  <small>
+                    Save your password securely. YaraPay IDs cannot receive
+                    recovery emails.
+                  </small>
+                )}
               </div>
-            ) : (
-              <Link href="/login">Back to log in</Link>
-            )}
+              {msg && <div role="alert">{msg}</div>}
+              <Button disabled={busy || !db}>
+                {busy ? "Please wait…" : register ? "Create account" : "Log in"}{" "}
+                <ArrowRight size={18} />
+              </Button>
+            </form>
+            <div className="login-links">
+              {register ? "Already a member?" : "New to YaraPay?"}
+              <Link href={register ? "/login" : "/register"}>
+                {register ? "Log in" : "Create account"}
+              </Link>
+            </div>
           </>
         )}
       </section>

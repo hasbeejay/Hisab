@@ -7,8 +7,6 @@ export function Router() {
     "",
     "register",
     "login",
-    "recover",
-    "reset",
     "onboarding",
   ].includes(page)
     ? "auth-" + page

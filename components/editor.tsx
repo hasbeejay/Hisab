@@ -66,6 +66,7 @@ export function Editor({
   const previous = d.expense_participants.filter((p) => p.expense_id === id);
   const [selected, select] = useState([
       "me",
+      ...(expense && !id && person ? [person] : []),
       ...previous.flatMap((p) => (p.contact_id ? [p.contact_id] : [])),
     ]),
     [shares, allocate] = useState<Record<string, string>>(

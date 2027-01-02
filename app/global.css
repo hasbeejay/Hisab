@@ -13,7 +13,7 @@
   color-scheme: dark;
 }
 :root,
-.shell {
+.shell, .auth.access {
   --bg: light-dark(#f2f6f6, #102631);
   --paper: light-dark(#ffffff, #1e3b48);
   --ink: light-dark(var(--ocean), #f6faf9);
@@ -1013,7 +1013,7 @@ a {
 .shell,
 .auth {
   background: var(--canvas);
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 .auth > section {
   background: var(--glass);
@@ -1881,21 +1881,6 @@ select:disabled {
 .page-profile .photo-picker {
   padding-top: 0;
 }
-@font-face {
-  font-family: "Nunito";
-  font-style: normal;
-  font-weight: 200 1000;
-  font-display: swap;
-  src: url("../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2")
-    format("woff2");
-}
-.shell[data-font="rounded"] {
-  font-family: "Nunito", system-ui, sans-serif;
-}
-.shell[data-font="serif"] {
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: normal;
-}
 .shell dialog,
 .shell button,
 .shell input,
@@ -2203,15 +2188,9 @@ select:disabled {
 .scan-frame { position:relative; overflow:hidden; border-radius:18px }
 .scan-frame video { display:block; width:100% }
 @media (prefers-reduced-motion:no-preference) {
-  .page-body { animation: arrive .24s ease-out }
-  .page-body > :is(.summary,.people-actions,.panel,.home-directory,.activity-tabs),
-  .auth > section { animation: arrive .32s cubic-bezier(.22,.8,.3,1) backwards }
-  .page-body > :is(.panel,.home-directory) { animation-delay:45ms }
-  .shell .metric strong, .bell b, .unread-dot { animation: pop-in .36s ease-out }
-  .metric .ribbons path { stroke-dasharray:260; animation: draw-flow .8s ease-out }
-  .panel .row:nth-of-type(-n+6) { animation: arrive .28s ease-out backwards }
-  .panel .row:nth-of-type(2) { animation-delay:40ms }
-  .panel .row:nth-of-type(3) { animation-delay:75ms }
+  .page-body { animation:screen-in .16s ease-out }
+  .auth > section { animation:arrive .22s ease-out }
+  .bell b,.unread-dot { animation:pop-in .24s ease-out }
   dialog[open], .toast { animation: lift-in .26s cubic-bezier(.18,.85,.28,1) }
   dialog[open]::backdrop { animation: fade-in .2s both }
   .scan-frame::after {
@@ -2272,7 +2251,7 @@ select:disabled {
 @media (prefers-reduced-motion:no-preference) {
   .switch-track::before { transition:transform .23s cubic-bezier(.2,.9,.3,1.2) }
   .switch-track { transition:background-color .18s }
-  .settings-stack > section, .profile-card .avatar, .connections[open] > :not(summary),
+  .connections[open] > :not(summary),
   .about[open] > :not(summary) { animation:arrive .24s ease-out backwards }
   .settings-stack > section:nth-of-type(2) { animation-delay:35ms }
   .settings-stack > section:nth-of-type(3) { animation-delay:70ms }
@@ -2346,3 +2325,119 @@ select:disabled {
 .developer-credit a { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--soft); color:var(--accent) }
 .developer-credit a:hover { background:var(--action); color:var(--on-action) }
 .about .developer-credit svg { width:21px; height:21px }
+
+/* Keep scrolling surfaces opaque. Reserve live blur for the floating tab bar. */
+.shell { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif }
+.shell :is(.panel,.connections,.summary>section,.tools,.outline-btn) {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:none;
+}
+.shell .panel,.shell .connections { background:var(--paper); border-color:var(--line); border-radius:19px }
+.shell .empty { min-height:108px; padding:22px 6px; font-size:14px }
+.shell .empty::before { display:none }
+.shell .tools { background:transparent; border:0; padding:0 }
+.shell .tools > * { border-radius:50% }
+.shell .tools .avatar,.shell .row .avatar { border-radius:50% }
+.shell .personal .actions { display:flex; flex-wrap:nowrap }
+.shell .personal .actions button { flex:1; min-height:44px; border-radius:15px; gap:6px; white-space:nowrap }
+.shell .personal .actions .primary { order:-1; flex:1.55 }
+.shell .personal .actions .outline-btn { background:var(--soft); border:0; color:var(--accent) }
+.shell .personal .actions button svg { display:block; width:17px; height:17px }
+.shell .panel.contact-actions { background:transparent; border:0; padding:0 6px; margin-top:10px }
+.shell .contact-actions small { font-size:12px }
+.shell .contact-actions button { color:var(--neg) }
+.shell .contact-actions button:has(.lucide-archive, .lucide-archive-restore) { color:var(--accent) }
+.shell .segments[aria-label="Theme"] { position:relative; isolation:isolate }
+.shell .segments[aria-label="Theme"]::before {
+  content:""; position:absolute; inset:4px auto 4px 4px; width:calc(50% - 5px);
+  background:var(--action); border-radius:12px; z-index:-1;
+}
+.shell[data-theme="dark"] .segments[aria-label="Theme"]::before { transform:translateX(calc(100% + 2px)) }
+.shell .segments[aria-label="Theme"] button { background:transparent; opacity:1 }
+@media(max-width:780px) {
+  .shell .personal .actions { width:100%; gap:7px }
+  .shell .personal .actions button { min-width:0 }
+  .shell .personal .actions button { font-size:13px; padding-inline:7px }
+  .shell .personal .actions:has(button:nth-child(3)) button svg { display:none }
+  .shell .intro.personal { margin:6px 0 15px }
+  .shell .personal h1 { font-size:25px; letter-spacing:-.035em }
+  .shell .personal .avatar { width:50px; height:50px }
+  .shell .bilateral { margin-bottom:14px }
+  .shell .bilateral > section { border-radius:17px }
+  .shell .filters { margin-bottom:14px }
+  .shell .panel .row { min-height:64px; padding-block:12px }
+  .shell .bottom { box-shadow:0 4px 22px #10263122; backdrop-filter:blur(14px) saturate(135%) }
+  .shell .bottom .slider { backdrop-filter:none }
+}
+@media(max-width:365px) {
+  .shell .personal .actions button { font-size:12px; padding-inline:5px }
+  .shell .personal .actions button svg { display:none }
+}
+@keyframes screen-in { from { opacity:.82; transform:translateY(4px) } }
+@media(prefers-reduced-motion:no-preference) {
+  .shell .segments[aria-label="Theme"]::before { transition:transform .28s cubic-bezier(.2,.85,.22,1),background-color .24s }
+  .shell,.shell :is(.panel,.row,.bottom,.tools,.settings-stack button,.segments,.switch-track,.about,.settings-stack small,.push-hint) {
+    transition:background-color .26s ease,color .22s ease,border-color .24s ease,scale .15s ease;
+  }
+}
+
+.shell.page-settings { background-image:none; background-color:var(--bg) }
+.shell.page-settings .page-body { padding-bottom:calc(100px + env(safe-area-inset-bottom)) }
+.shell .personal .actions button:active { scale:.97 }
+.shell .panel.contact-actions button { min-height:44px }
+.shell .panel.contact-actions small { line-height:1.55 }
+
+/* Account entry */
+.auth.access {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse at 10% 0%,#397c80,transparent 53%),linear-gradient(135deg,#173e4f,#102631);
+  padding-block:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-bottom));
+  color:var(--ink);
+}
+.access::before,.access::after {
+  content:""; position:absolute; z-index:-1; width:85vmax; aspect-ratio:1; border-radius:46%;
+  background:repeating-radial-gradient(closest-side,transparent 0 19px,#9fe3da36 20px,transparent 21px);
+  left:-47vmax; top:-37vmax; transform:scaleY(.73) rotate(-22deg);
+}
+.access::after { left:auto;top:auto;right:-40vmax;bottom:-42vmax;
+ background:repeating-radial-gradient(closest-side,transparent 0 23px,#ffc29d44 24px,transparent 25px) }
+.access > section {
+  width:min(442px,100%); max-width:100%; background:var(--paper); color:var(--ink);
+  box-shadow:0 26px 80px #061a254d; padding:clamp(20px,5vw,36px);
+  transition:background-color .24s,color .24s;
+}
+.access > section::before { background:radial-gradient(ellipse at 10% 0,var(--soft),transparent 70%) }
+.access header { display:flex; justify-content:space-between; align-items:center; background:none; border:0; padding:0;height:auto }
+.access header a { display:flex; align-items:center }
+.access header button { display:grid;place-items:center;border-radius:50%;width:44px;height:44px;background:var(--soft);color:var(--accent) }
+.access header button svg { width:19px }
+.access header button svg:first-child,.access[data-theme=dark] header button svg:last-child {display:none}
+.access[data-theme=dark] header button svg:first-child {display:block}
+@media(prefers-color-scheme:dark){
+ .access:not([data-theme]) header button svg:first-child{display:block}
+ .access:not([data-theme]) header button svg:last-child{display:none}
+}
+.access h1 {font:750 clamp(27px,7.3vw,34px)/1.1 system-ui; letter-spacing:-.055em;margin:27px 0 8px}
+.access section > p {font-size:14px;line-height:1.5;margin:0 0 21px;color:var(--sub)}
+.access form label {display:block; margin:14px 0 6px; font-size:14px; font-weight:600}
+.access form input {width:100%;min-height:48px;background:var(--bg);border-radius:14px;margin:0;color:var(--ink);font-size:16px;font-weight:400}
+.access form label input {margin-top:6px}
+.id-field {display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.access .id-field input {border:none;min-width:0;outline:none}
+.id-field:focus-within {outline:2px solid var(--focus)}
+.id-field span {font-weight:650;color:var(--accent);padding-right:13px}
+.access small {display:block;font-size:12px;color:var(--sub);margin:6px 0 0;line-height:1.45}
+.access .login-secret {margin:0 0 18px}
+.access .login-links {justify-content:center;gap:6px;color:var(--sub);margin-bottom:-10px}
+.access .login-links a {color:var(--accent)}
+.access .primary,.access .outline-btn {display:flex;justify-content:center;align-items:center;width:100%;min-height:50px;border-radius:16px;gap:10px}
+.access .outline-btn {margin-top:10px}
+.access .primary {background:var(--action);color:var(--on-action)}
+.access [role=alert] {font-size:14px;color:var(--neg);margin-bottom:12px}
+.shell .panel.contact-actions .statement-download {color:var(--accent);background:var(--soft);padding-inline:16px;width:100%;border-radius:14px}
+.access form { display:block }
+.access form .login-secret { margin-top:16px }
+.access form .id-field { margin-top:6px }
+.access form .id-field input { margin:0 }
+.access .brand { color:var(--ink) }

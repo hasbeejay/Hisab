@@ -2,6 +2,7 @@
 begin;
 insert into auth.users(id) values
 ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
+update auth.users set email='bilal@accounts.hisab.invalid' where id='22222222-2222-4222-8222-222222222222';
 set local role authenticated;
 do $$
 declare
@@ -13,7 +14,7 @@ begin
  insert into public.profiles(name) values('Bilal') returning friend_code into code;
  perform set_config('request.jwt.claim.sub',a::text,true);
  insert into public.profiles(name) values('Amina');
- perform public.friend_action('request',code);
+ perform public.request_by_handle('Bilal@yarapay');
  select id into strict request_id from public.friendships;
  begin
   perform public.friend_action('accept',request_id);

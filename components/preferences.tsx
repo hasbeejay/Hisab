@@ -1,7 +1,6 @@
 import { version } from "../package.json";
 import { useEffect, useState } from "react";
-import { BellRing, Info, Moon, Send, Sun, Type } from "lucide-react";
-import { save, type Profile } from "../lib/data";
+import { BellRing, Info, Moon, Send, Sun } from "lucide-react";
 import {
   disablePush,
   enablePush,
@@ -12,12 +11,14 @@ import {
 import { Button } from "./ui/button";
 
 export function Preferences({
-  profile,
-  refresh,
+  theme,
+  preview,
+  onTheme,
 }: {
-  profile: Profile;
+  theme: string;
+  preview: (value?: string) => void;
 
-  refresh: () => Promise<void>;
+  onTheme: (theme:string) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false),
     [error, fail] = useState("");
@@ -47,16 +48,17 @@ export function Preferences({
     };
   }, []);
 
-  async function update(change: { theme?: string; font?: string }) {
-    if (busy) return;
+  async function update(next: string) {
+    if (busy || next === theme) return;
     setBusy(true);
+    preview(next);
     fail("");
     try {
-      await save("profiles", "update", "", change);
-      await refresh();
+      await onTheme(next);
     } catch (err) {
       fail((err as Error).message);
     } finally {
+      preview();
       setBusy(false);
     }
   }
@@ -130,9 +132,9 @@ export function Preferences({
             {(["light", "dark"] as const).map((t) => (
               <button
                 key={t}
-                disabled={busy || profile.theme === t}
-                aria-pressed={profile.theme === t}
-                onClick={() => update({ theme: t })}
+                disabled={busy || theme === t}
+                aria-pressed={theme === t}
+                onClick={() => update(t)}
               >
                 {t === "light" ? (
                   <>
@@ -149,21 +151,6 @@ export function Preferences({
             ))}
           </div>
         </div>
-        <label className="row preference">
-          <strong>
-            <Type />
-            Font
-          </strong>
-          <select
-            disabled={busy}
-            value={profile.font ?? "system"}
-            onChange={(e) => update({ font: e.target.value })}
-          >
-            <option value="system">System</option>
-            <option value="rounded">Nunito · Rounded</option>
-            <option value="serif">Classic serif</option>
-          </select>
-        </label>
         {error && <p role="alert">{error}</p>}
       </section>
       <section className="panel">

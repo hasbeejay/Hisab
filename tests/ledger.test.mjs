@@ -82,6 +82,7 @@ import { amountToPay } from "../lib/ledger.ts";
 test("username aliases are consistent and support previous email logins", () => {
   assert.equal(accountName(loginIdentifier(" Sara_K ", true)), "sara_k");
   assert.equal(loginIdentifier("SARA_K"), loginIdentifier("sara_k", true));
+  assert.equal(loginIdentifier("Sara_K@yarapay"),loginIdentifier("sara_k",true));
   assert.throws(() => loginIdentifier("a@b.com", true));
   assert.equal(loginIdentifier("a@b.com"), "a@b.com");
 });
