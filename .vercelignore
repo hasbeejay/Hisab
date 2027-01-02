@@ -1,0 +1,12 @@
+.env*
+.next*
+.netlify
+.git
+.DS_Store
+node_modules
+test-results
+playwright-report
+*.tsbuildinfo
+color.jpg
+tests
+supabase

@@ -1,0 +1,4 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then node scripts/check-production.mjs || exit 1; fi; npm run build"
+}

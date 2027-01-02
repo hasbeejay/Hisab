@@ -10,6 +10,7 @@ create table net.calls(headers jsonb, body jsonb);
 create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds integer)
 returns bigint language plpgsql as $$
 begin
+ if url <> 'https://example.org/api/push/notify' then raise exception 'Wrong origin'; end if;
  insert into net.calls values(headers,body);
  return 1;
 end $$;
@@ -18,6 +19,8 @@ declare person uuid:=gen_random_uuid(); entry uuid:=gen_random_uuid(); payload t
 begin
  insert into auth.users values(person);
  insert into public.profiles(owner_id,name) values(person,'Test');
+ insert into public.notifications(owner_id,actor_name,event) values(person,'Friend','no origin');
+ insert into vault.decrypted_secrets values ('yarapay_push_origin','https://example.org');
  insert into public.notifications(id,owner_id,actor_name,event) values(entry,person,'Friend','lent you money');
  update public.notifications set seen=true where id=entry;
  insert into public.notifications(owner_id,actor_name,event,seen) values(person,'Friend','seen',true);

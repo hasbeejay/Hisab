@@ -2,7 +2,7 @@ import { loginIdentifier } from "../lib/identity";
 import Link from "./screen-link";
 import { Install } from "./install";
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "./ui/button";
 import { db } from "../lib/data";
 import { z } from "zod";
@@ -10,11 +10,14 @@ export function Brand() {
   return (
     <div className="brand">
       <i aria-hidden="true" />
-      <span>Yara<span className="brand-pay">Pay</span></span>
+      <span>
+        Yara<span className="brand-pay">Pay</span>
+      </span>
     </div>
   );
 }
 export function Auth({ page }: { page: string }) {
+  const [visible, reveal] = useState(false);
   const [msg, set] = useState(""),
     [busy, lock] = useState(false);
   const title: Record<string, string> = {
@@ -151,34 +154,52 @@ export function Auth({ page }: { page: string }) {
                 </label>
               )}
               {page !== "recover" && (
-                <label>
-                  Password
-                  <input
-                    disabled={!db}
-                    required
-                    minLength={page === "login" ? 1 : 8}
-                    name="password"
-                    type="password"
-                    autoComplete={
-                      page === "login" ? "current-password" : "new-password"
-                    }
-                  />
-                </label>
+                <div className="login-secret">
+                  <label htmlFor="login-password">Password</label>
+                  <div>
+                    <input
+                      id="login-password"
+                      disabled={!db}
+                      required
+                      minLength={page === "login" ? 1 : 8}
+                      name="password"
+                      type={visible ? "text" : "password"}
+                      autoComplete={
+                        page === "login" ? "current-password" : "new-password"
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={
+                        visible ? "Hide characters" : "Show characters"
+                      }
+                      aria-pressed={visible}
+                      onClick={() => reveal(!visible)}
+                    >
+                      {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                  {page !== "login" && (
+                    <small>Use at least 8 characters.</small>
+                  )}
+                </div>
               )}
               <Button disabled={busy || !db}>
-                {page === "login"
-                  ? "Log in"
-                  : page === "recover"
-                    ? "Send recovery link"
-                    : title[page]}
+                {busy
+                  ? "Please wait…"
+                  : page === "login"
+                    ? "Log in"
+                    : page === "recover"
+                      ? "Send recovery link"
+                      : title[page]}
               </Button>
               <div role="status">{msg}</div>
             </form>
             {page === "login" ? (
-              <>
-                <Link href="/recover">Recover an email account</Link> ·{" "}
+              <div className="login-links">
+                <Link href="/recover">Recover an email account</Link>
                 <Link href="/register">Create account</Link>
-              </>
+              </div>
             ) : (
               <Link href="/login">Back to log in</Link>
             )}

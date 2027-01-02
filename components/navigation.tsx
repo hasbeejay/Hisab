@@ -33,6 +33,7 @@ export function Slider({ route }: { route: string }) {
     move();
     const observer = new ResizeObserver(move);
     observer.observe(bar);
+    bar.querySelectorAll("a").forEach((link) => observer.observe(link));
     const controller = new AbortController(),
       options = { signal: controller.signal };
     let origin: number | null = null,
@@ -58,6 +59,12 @@ export function Slider({ route }: { route: string }) {
         dragging = true;
         bar.setPointerCapture(event.pointerId);
         pill.classList.add("dragging");
+        pill.style.opacity = "1";
+        if (!pill.offsetWidth) {
+          const anchor = bar.querySelector("a")!;
+          pill.style.width = anchor.offsetWidth + "px";
+          pill.style.height = anchor.offsetHeight + "px";
+        }
         const x = Math.min(
           bar.clientWidth - pill.offsetWidth,
           Math.max(
@@ -95,6 +102,10 @@ export function Slider({ route }: { route: string }) {
     }
     bar.addEventListener("pointerup", release, options);
     bar.addEventListener("pointercancel", release, options);
+    bar.addEventListener("lostpointercapture", release, options);
+    bar.addEventListener("pointerleave", () => {
+      if (!dragging) origin = null;
+    }, options);
     bar.addEventListener("dragstart", (e) => e.preventDefault(), options);
     return () => {
       observer.disconnect();

@@ -2,8 +2,10 @@ import { Camera } from "lucide-react";
 import { useState } from "react";
 
 export function PhotoPicker({
+  removable,
   onPhoto,
 }: {
+  removable?: boolean;
   onPhoto: (value: string) => Promise<void>;
 }) {
   const [error, setError] = useState(""),
@@ -61,6 +63,27 @@ export function PhotoPicker({
           }}
         />
       </label>
+      {removable && (
+        <button
+          type="button"
+          disabled={busy}
+          className="remove-photo"
+          onClick={async () => {
+            if (!window.confirm("Remove your profile photo?")) return;
+            setBusy(true);
+            setError("");
+            try {
+              await onPhoto("");
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Remove photo
+        </button>
+      )}
       {error && <small role="alert">{error}</small>}
     </div>
   );

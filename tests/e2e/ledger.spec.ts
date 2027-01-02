@@ -24,6 +24,10 @@ test("landing and auth screens are reachable", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel("Username")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
+  await page.getByRole("button", { name: "Show characters" }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide characters" }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
 
   await page.goto("/register");
   await expect(
@@ -350,4 +354,79 @@ test("installed PWA shell and saved ledger stay usable offline", async ({
 
   await context.setOffline(false);
   await expect(page.locator(".offline-banner")).toBeHidden();
+});
+
+test("device privacy and motion persist while balance visibility stays reversible", async ({
+  page,
+}) => {
+  await openLedger(page, "/settings");
+  await page.getByRole("switch", { name: "Reduce motion" }).click();
+  await page.getByRole("switch", { name: "Hide balances on launch" }).click();
+  await page.goto("/overview");
+  await expect(page.locator(".shell")).toHaveAttribute(
+    "data-motion",
+    "reduced",
+  );
+  await expect(page.locator(".metric strong").first()).toHaveText("••••");
+  await page.locator(".tools button").click();
+  await expect(page.locator(".metric strong").first()).not.toHaveText("••••");
+});
+
+test("people search survives opening a friend without filtering their ledger", async ({
+  page,
+}) => {
+  await openLedger(page, "/people");
+  await expect(page.locator(".summary")).toHaveCount(0);
+  await page.getByLabel("Search", { exact: true }).fill("Sara");
+  await page
+    .getByRole("link", { name: /Sara Khan/ })
+    .first()
+    .click();
+  await expect(page.getByLabel("Search", { exact: true })).toHaveValue("");
+  await page.locator(".back-link").click();
+  await expect(page.getByLabel("Search", { exact: true })).toHaveValue("Sara");
+});
+
+test("profile edit prevents mismatched passwords and saves the name", async ({
+  page,
+}) => {
+  await openLedger(page, "/profile");
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit profile" });
+  await editor.getByLabel("Name", { exact: true }).fill("Edited Name");
+  await editor
+    .getByLabel("New password", { exact: true })
+    .fill("test-password");
+  await editor.getByLabel("Confirm new password").fill("mismatch");
+  await editor.getByRole("button", { name: "Save profile" }).click();
+  await expect(editor).toContainText("passwords don’t match");
+  await editor.getByLabel("New password", { exact: true }).fill("");
+  await editor.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.locator(".profile-card")).toContainText("Edited Name");
+});
+
+test("profile photo upload, removal and cancellation", async ({ page }) => {
+  await openLedger(page, "/profile");
+  await page
+    .locator('.profile-actions input[type="file"]')
+    .setInputFiles("public/icon-192.png");
+  const remove = page.getByRole("button", { name: "Remove photo" });
+  await expect(remove).toBeVisible();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await remove.click();
+  await expect(remove).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+});
+
+test("sign out confirms and ends only the current session", async ({ page }) => {
+  await openLedger(page, "/settings");
+  const signOut = page.getByRole("button", { name: "Sign out" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await signOut.click();
+  await expect(page).toHaveURL(/\/settings$/);
+  page.once("dialog", (dialog) => dialog.accept());
+  await signOut.click();
+  await expect(page).toHaveURL(/\/login$/);
 });

@@ -2240,3 +2240,85 @@ select:disabled {
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
 }
+
+/* v1.5 • settings, profile and navigation feedback */
+.settings-stack {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  max-width:740px;
+  margin-inline:auto;
+}
+.settings-stack .panel { margin:0; padding-block:10px }
+.settings-stack .panel > h2 { margin:10px 0 0; font-size:17px }
+.settings-stack .row { min-height:62px; padding-block:12px }
+.settings-stack .push-hint { margin:0 0 10px }
+.settings-stack .push-msg { overflow-wrap:anywhere }
+.settings-stack .about { order:1; border:0; padding-inline:12px }
+.settings-stack .version { margin-left:auto; color:var(--sub); font-size:13px }
+.settings-stack .sign-out, .profile-actions .remove-photo { color:var(--neg) }
+.settings-stack .device-settings small { line-height:1.45; font-size:13px; color:var(--sub) }
+.switch-track {
+  display:flex;
+  flex:none;
+  width:46px;
+  padding:3px;
+  background:color-mix(in srgb,var(--sub) 60%,var(--paper));
+  border-radius:24px;
+}
+.switch-track::before {
+  content:""; width:22px; height:22px; border-radius:50%; background:white;
+  box-shadow:0 1px 3px #10263130;
+}
+[aria-checked=true] .switch-track { background:var(--action) }
+[aria-checked=true] .switch-track::before { transform:translateX(18px); background:var(--on-action) }
+.profile-actions { align-items:start }
+.profile-actions .remove-photo, .reveal-password {
+  min-height:44px; width:100%; font-weight:600; color:var(--accent);
+}
+.profile-actions button.remove-photo { color:var(--neg) }
+.tools a[aria-current="page"] { background:var(--soft); border-radius:50% }
+.shell .tools a:focus-visible, .shell nav a:focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+@media (prefers-reduced-motion:no-preference) {
+  .switch-track::before { transition:transform .23s cubic-bezier(.2,.9,.3,1.2) }
+  .switch-track { transition:background-color .18s }
+  .settings-stack > section, .profile-card .avatar, .connections[open] > :not(summary),
+  .about[open] > :not(summary) { animation:arrive .24s ease-out backwards }
+  .settings-stack > section:nth-of-type(2) { animation-delay:35ms }
+  .settings-stack > section:nth-of-type(3) { animation-delay:70ms }
+  .settings-stack > section:nth-of-type(4) { animation-delay:105ms }
+  .tools a[aria-current="page"] svg { animation:pop-in .32s ease-out }
+}
+@media (hover:hover) {
+  .panel :is(a,button).row:hover { background-color:color-mix(in srgb,var(--soft) 38%,transparent) }
+}
+.shell[data-motion="reduced"] *,
+.shell[data-motion="reduced"] *::before,
+.shell[data-motion="reduced"] *::after,
+.shell[data-motion="reduced"] dialog::backdrop {
+  animation:none!important;
+  transition:none!important;
+  scroll-behavior:auto!important;
+}
+.auth .login-secret { margin-block:16px }
+.auth .login-secret label { margin-bottom:6px }
+.login-secret > div { position:relative }
+.login-secret input { padding-right:48px; margin:0 }
+.login-secret button {
+  position:absolute; right:0; top:50%; transform:translateY(-50%);
+  width:44px; height:44px; display:grid; place-items:center;
+  color:var(--sub); background:none; padding:0;
+}
+.login-secret small { display:block; margin-top:6px }
+.profile-card .row .profile-name { font-size:18px; letter-spacing:-.025em; font-weight:680 }
+.profile-card .row .row-chevron { margin-left:auto; width:18px }
+.shell .profile-card .profile-actions button:first-child { background:var(--action); color:var(--on-action) }
+.shell .profile-card .photo-picker .remove-photo { background:transparent; color:var(--neg) }
+.settings-stack .preference .push-toggle { min-width:0; flex:none }
+.settings-stack .preference strong { min-width:0; overflow-wrap:anywhere }
+@media(max-width:360px){
+  .profile-actions button > svg, .profile-actions label > svg {display:none}
+  .settings-stack .preference strong svg { display:none }
+}
+.auth .login-links { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 16px; margin-top:10px }
+.auth .login-links a { display:inline-flex; align-items:center; min-height:44px; margin:0; font-weight:600; font-size:14px }

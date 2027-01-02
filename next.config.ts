@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...["/sw.js", "/manifest.webmanifest", "/offline.html"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
+      })),
       {
         source: "/api/:path*",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],

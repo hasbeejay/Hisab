@@ -47,6 +47,8 @@ export function Editor({
     bill = d.expenses.find((x) => x.id === id),
     entry = d.transactions.find((x) => x.id === id),
     old = type === "expense" ? bill : entry;
+  const [showPassword, reveal] = useState(false);
+  const [changingPassword, changePassword] = useState(false);
   const [key] = useState(() => id ?? crypto.randomUUID()),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -125,6 +127,12 @@ export function Editor({
           name: nameSchema.parse(get("name")),
         };
         if (settings) {
+          if (
+            profile &&
+            fd.get("password") &&
+            fd.get("password") !== fd.get("repeat")
+          )
+            throw Error("The passwords don’t match. Please try again.");
           if (profile)
             await updateLogin(
               get("username"),
@@ -133,7 +141,7 @@ export function Editor({
             );
           await save("profiles", profile ? "update" : "insert", key, {
             ...common,
-            theme: profile?.theme ?? "light",
+            ...(!profile ? { theme: "light" } : {}),
             currency: get("currency") || profile?.currency,
           });
         } else
@@ -235,8 +243,8 @@ export function Editor({
         <fieldset disabled={busy} hidden={!!confirm}>
           {type === "contact" && !id && (
             <small>
-              This ledger stays private. For someone who uses YaraPay, scan their
-              QR in People instead.
+              This ledger stays private. For someone who uses YaraPay, scan
+              their QR in People instead.
             </small>
           )}
           {personal ? (
@@ -257,25 +265,58 @@ export function Editor({
                       <label>
                         Username
                         <input
-                          required
+                          required={!!d.username}
                           name="username"
                           defaultValue={d.username ?? ""}
+                          placeholder={
+                            d.username
+                              ? undefined
+                              : "Leave blank to keep email login"
+                          }
                           autoCapitalize="none"
                           autoComplete="username"
+                          spellCheck={false}
+                          maxLength={30}
+                          title="Use 3–30 letters, numbers or underscores. Start with a letter or number."
                           pattern="[a-zA-Z0-9][a-zA-Z0-9_]{2,29}"
                         />
                       </label>
+                      <small>
+                        Use 3–30 letters, numbers or underscores. Start with a
+                        letter or number.
+                      </small>
                       <label>
-                        Password
+                        New password
                         <input
-                          type="password"
+                          type={showPassword ? "text" : "password"}
                           name="password"
-
                           minLength={8}
                           placeholder="Leave blank to keep current"
                           autoComplete="new-password"
+                          onChange={(e) => changePassword(!!e.target.value)}
                         />
                       </label>
+                      {changingPassword && (
+                        <>
+                          <label>
+                            Confirm new password
+                            <input
+                              name="repeat"
+                              required
+                              type={showPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="reveal-password"
+                            aria-pressed={showPassword}
+                            onClick={() => reveal(!showPassword)}
+                          >
+                            {showPassword ? "Hide passwords" : "Show passwords"}
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
                   <label>

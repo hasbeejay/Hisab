@@ -26,14 +26,22 @@ export function Preferences({
   const [pushError, setPushError] = useState("");
   useEffect(() => {
     let active = true;
-    pushStatus()
-      .then((state) => {
-        if (active) setPush(state);
-      })
-      .catch(() => {
-        if (active) setPush("unsupported");
-      });
+    function check() {
+      if (document.hidden) return;
+      void pushStatus()
+        .then((state) => {
+          if (active) setPush(state);
+        })
+        .catch(() => {
+          if (active) setPush("unsupported");
+        });
+    }
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
     return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
       active = false;
     };
   }, []);
@@ -58,14 +66,25 @@ export function Preferences({
     setPushNote("");
     setPushError("");
     try {
-      if (push === "on") {
-        await disablePush();
+      if (push === "unknown") {
         setPush(await pushStatus());
-        setPushNote("Push notifications are off for this device.");
+        return;
+      }
+      const enabling = push !== "on";
+      if (enabling) await enablePush();
+      else await disablePush();
+      const next = await pushStatus();
+      setPush(next);
+      if (next !== (enabling ? "on" : "off")) {
+        setPushError(
+          "Couldn’t verify the change. Check your connection and try again.",
+        );
       } else {
-        await enablePush();
-        setPush(await pushStatus());
-        setPushNote("Push notifications are on for this device.");
+        setPushNote(
+          enabling
+            ? "Push notifications are on for this device."
+            : "Push notifications are off for this device.",
+        );
       }
     } catch (err) {
       setPushError((err as Error).message);
@@ -92,7 +111,7 @@ export function Preferences({
 
   const pushHint =
     push === "unknown"
-      ? "Could not check this device. Reconnect and reopen settings."
+      ? "Could not check this device. Reconnect and try again."
       : push === "unsupported"
         ? "Push notifications need the installed YaraPay app on a supported phone or browser."
         : push === "blocked"
@@ -102,107 +121,117 @@ export function Preferences({
             : "Get notified about requests and payments even when YaraPay isn’t open. On iPhone, add YaraPay to your Home Screen first.";
   return (
     <>
-      <div className="row preference">
-        <strong>Theme</strong>
-        <div className="segments" role="group" aria-label="Theme">
-          {(["light", "dark"] as const).map((t) => (
-            <button
-              key={t}
-              disabled={busy}
-              aria-pressed={profile.theme === t}
-              onClick={() => update({ theme: t })}
-            >
-              {t === "light" ? (
-                <>
-                  <Sun />
-                  Light
-                </>
-              ) : (
-                <>
-                  <Moon />
-                  Dark
-                </>
-              )}
-            </button>
-          ))}
+      <section className="panel">
+        <h2>Appearance</h2>
+        <div className="row preference">
+          <strong>Theme</strong>
+          <div className="segments" role="group" aria-label="Theme">
+            {(["light", "dark"] as const).map((t) => (
+              <button
+                key={t}
+                disabled={busy || profile.theme === t}
+                aria-pressed={profile.theme === t}
+                onClick={() => update({ theme: t })}
+              >
+                {t === "light" ? (
+                  <>
+                    <Sun />
+                    Light
+                  </>
+                ) : (
+                  <>
+                    <Moon />
+                    Dark
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <label className="row preference">
-        <strong>
-          <Type />
-          Font
-        </strong>
-        <select
-          disabled={busy}
-          value={profile.font ?? "system"}
-          onChange={(e) => update({ font: e.target.value })}
-        >
-          <option value="system">System</option>
-          <option value="rounded">Nunito · Rounded</option>
-          <option value="serif">Classic serif</option>
-        </select>
-      </label>
-      <div className="row preference">
-        <strong>
-          <BellRing />
-          Push notifications
-        </strong>
-        <Button
-          className="push-toggle"
-          variant="outline"
-          type="button"
-          disabled={
-            pushBusy ||
-            push === "loading" ||
-            push === "unknown" ||
-            push === "unsupported" ||
-            push === "blocked"
-          }
-          onClick={togglePush}
-        >
-          {pushBusy
-            ? "Working…"
-            : push === "loading"
-              ? "Checking…"
-              : push === "unknown"
-                ? "Unavailable"
-                : push === "on"
-                  ? "Turn off"
-                  : "Enable"}
-        </Button>
-      </div>
-      <p className="push-hint">{pushHint}</p>
-      {push === "on" && (
+        <label className="row preference">
+          <strong>
+            <Type />
+            Font
+          </strong>
+          <select
+            disabled={busy}
+            value={profile.font ?? "system"}
+            onChange={(e) => update({ font: e.target.value })}
+          >
+            <option value="system">System</option>
+            <option value="rounded">Nunito · Rounded</option>
+            <option value="serif">Classic serif</option>
+          </select>
+        </label>
+        {error && <p role="alert">{error}</p>}
+      </section>
+      <section className="panel">
         <div className="row preference">
           <strong>
-            <Send />
-            Test notification
+            <BellRing />
+            Push notifications
           </strong>
           <Button
-            variant="ghost"
+            className="push-toggle"
+            variant="outline"
             type="button"
-            disabled={pushBusy}
-            onClick={testPush}
+            disabled={
+              pushBusy ||
+              push === "loading" ||
+              push === "unsupported" ||
+              push === "blocked"
+            }
+            onClick={togglePush}
           >
-            Send test
+            {pushBusy
+              ? "Working…"
+              : push === "loading"
+                ? "Checking…"
+                : push === "unknown"
+                  ? "Retry"
+                  : push === "blocked"
+                    ? "Blocked"
+                    : push === "unsupported"
+                      ? "Unavailable"
+                      : push === "on"
+                        ? "Turn off"
+                        : "Enable"}
           </Button>
         </div>
-      )}
-      {(pushNote || pushError) && (
-        <p className="push-msg" role={pushError ? "alert" : "status"}>
-          {pushError || pushNote}
+        <p className="push-hint">
+          {push === "loading" ? "Checking notification access…" : pushHint}
         </p>
-      )}
-      {error && <p role="alert">{error}</p>}
+        {push === "on" && (
+          <div className="row preference">
+            <strong>
+              <Send />
+              Test notification
+            </strong>
+            <Button
+              variant="ghost"
+              type="button"
+              disabled={pushBusy}
+              onClick={testPush}
+            >
+              Send test
+            </Button>
+          </div>
+        )}
+        {(pushNote || pushError) && (
+          <p className="push-msg" role={pushError ? "alert" : "status"}>
+            {pushError || pushNote}
+          </p>
+        )}
+      </section>
       <details className="about">
         <summary>
           <Info />
-          About YaraPay
+          About YaraPay <span className="version">v1.5</span>
         </summary>
         <h2>Every rupee accounted for.</h2>
         <p>
-          Track loans, shared bills and repayments. YaraPay records what you paid
-          and received. It never moves money.
+          Track loans, shared bills and repayments. YaraPay records what you
+          paid and received. It never moves money.
         </p>
         <p>
           Manual contacts stay private. With connected friends, new entries,

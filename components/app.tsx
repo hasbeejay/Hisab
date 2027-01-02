@@ -1,5 +1,6 @@
 "use client";
 import Link, { openScreen } from "./screen-link";
+import { DeviceSettings, useDeviceOption } from "./device-settings";
 import { Preferences } from "./preferences";
 import { Install } from "./install";
 import { Friends } from "./friends";
@@ -9,6 +10,8 @@ import { Bell, WifiOff } from "lucide-react";
 import { useState, useEffect, useRef, useLayoutEffect, useMemo } from "react";
 import {
   Settings,
+  ChevronRight,
+  Pencil,
   Plus,
   UserRoundPlus,
   Eye,
@@ -240,18 +243,32 @@ function Workspace({
   }, [newest, page]);
 
   const unread = d.notifications?.filter((n) => !n.seen).length ?? 0;
+  const [motion, setMotion] = useDeviceOption("yarapay-reduce-motion");
+  const [privacy, setPrivacy] = useDeviceOption("yarapay-hide-balances");
+  const [signingOut, setSigningOut] = useState(false);
   const profile = d.profile!,
     [mode, open] = useState<Mode | null>(null),
-    [query, search] = useState(""),
-    [filter, choose] = useState(""),
-    [hidden, hide] = useState(false),
+    [peopleQuery, searchPeople] = useState(""),
+    [peopleFilter, filterPeople] = useState(""),
+    [entryQuery, searchEntries] = useState(""),
+    [entryFilter, filterEntries] = useState(""),
+    inDirectory = page === "people" && !id,
+    query = inDirectory ? peopleQuery : entryQuery,
+    filter = inDirectory ? peopleFilter : entryFilter,
+    search = inDirectory ? searchPeople : searchEntries,
+    choose = inDirectory ? filterPeople : filterEntries,
+    [hidden, hide] = useState(privacy),
     theme = profile.theme,
     [error, fail] = useState("");
   if (previous !== route) {
     remember(route);
     open(null);
-    search("");
-    choose("");
+    searchEntries("");
+    filterEntries("");
+    if (page !== "people") {
+      searchPeople("");
+      filterPeople("");
+    }
     showArchive(false);
     fail("");
     notify("");
@@ -473,6 +490,7 @@ function Workspace({
   );
   return (
     <div
+      data-motion={motion ? "reduced" : "system"}
       data-theme={theme}
       data-font={profile.font ?? "system"}
       className={"shell page-" + page}
@@ -487,7 +505,7 @@ function Workspace({
             {nav}
           </nav>
           <div className="tools">
-            {(home || contact) && (
+            {(home || people || activity || expenses) && (
               <button
                 aria-label={hidden ? "Show amounts" : "Hide amounts"}
                 aria-pressed={hidden}
@@ -498,13 +516,18 @@ function Workspace({
             )}
             <Link
               className="bell"
+              aria-current={page === "notifications" ? "page" : undefined}
               aria-label={unread + " unread notifications"}
               href={base + "notifications"}
             >
               <Bell />
               {unread > 0 && <b>{unread}</b>}
             </Link>
-            <Link href={base + "settings"} aria-label="App settings">
+            <Link
+              href={base + "settings"}
+              aria-current={settings ? "page" : undefined}
+              aria-label="App settings"
+            >
               <Settings />
             </Link>
             <Link href={base + "profile"} aria-label="Profile">
@@ -513,7 +536,7 @@ function Workspace({
           </div>
         </div>
       </header>
-      <main className="wrap page-body" key={route}>
+      <main className="wrap page-body" key={route} aria-label={page}>
         {(d.offline || !online) && (
           <div className="offline-banner" role="status">
             <WifiOff size={16} />
@@ -646,7 +669,7 @@ function Workspace({
             <div className="row">
               <Avatar user={profile} />
               <div className="grow">
-                {profile.name}
+                <strong className="profile-name">{profile.name}</strong>
                 <small>
                   {d.username && "@" + d.username + " · "}
                   {profile.currency}
@@ -655,18 +678,25 @@ function Workspace({
             </div>
             <div className="profile-actions">
               <Button variant="outline" onClick={() => create("profile")}>
-                Edit profile
+                <Pencil size={16} /> Edit profile
               </Button>
               <PhotoPicker
+                removable={!!profile.avatar}
                 onPhoto={async (avatar) => {
-                  await save("profiles", "update", "", { avatar });
+                  await save("profiles", "update", "", {
+                    avatar: avatar || null,
+                  });
                   await refresh();
+                  notify(
+                    avatar ? "Profile photo updated" : "Profile photo removed",
+                  );
                 }}
               />
             </div>
             <Link className="row" href={base + "settings"}>
               <Settings />
               App settings
+              <ChevronRight className="row-chevron" />
             </Link>
           </section>
         )}
@@ -727,6 +757,7 @@ function Workspace({
                 }
                 value={query}
                 onChange={(e) => search(e.target.value)}
+                type={inDirectory ? "search" : "text"}
               />
             </label>
             <select
@@ -783,40 +814,65 @@ function Workspace({
                       {b.payer ? byId.get(b.payer)?.name : "you"}
                     </small>
                   </div>
-                  {money(b.amount)}
+                  {hidden ? "••••" : money(b.amount)}
                 </button>
               ))}
           </section>
         )}
         {settings && (
-          <section className="panel">
+          <div className="settings-stack">
             <Preferences profile={profile} refresh={refresh} />
-            <Install />
-            <button
-              className="row"
-              onClick={async () => {
-                if (
-                  profile.owner_id &&
-                  draftsFor(profile.owner_id).length &&
-                  !window.confirm(
-                    "Sign out and erase unposted drafts on this device?",
-                  )
-                )
-                  return;
-                await disablePush().catch(() => undefined);
-                clearOfflineCache();
-                const { error } = await db!.auth.signOut();
-                if (error) {
-                  fail(error.message);
-                  return;
-                }
-                location.replace("/");
+            <DeviceSettings
+              motion={motion}
+              privacy={privacy}
+              toggleMotion={setMotion}
+              togglePrivacy={(next) => {
+                setPrivacy(next);
+                hide(next);
               }}
-            >
-              <LogOut />
-              Sign out
-            </button>
-          </section>
+            />
+            <section className="panel">
+              <Link className="row" href="/profile">
+                <Avatar user={profile} />
+                <span className="grow">
+                  {profile.name}
+                  <small>Manage profile</small>
+                </span>
+              </Link>
+              <Install />
+              <button
+                className="row sign-out"
+                disabled={signingOut}
+                onClick={async () => {
+                  const drafts =
+                    profile.owner_id && draftsFor(profile.owner_id).length;
+                  if (
+                    !window.confirm(
+                      drafts
+                        ? "Sign out and erase unposted drafts on this device?"
+                        : "Sign out of YaraPay on this device?",
+                    )
+                  )
+                    return;
+                  setSigningOut(true);
+                  try {
+                    await disablePush().catch(() => undefined);
+                    const { error } = await db!.auth.signOut({
+                      scope: "local",
+                    });
+                    if (error) throw error;
+                    // The SIGNED_OUT listener clears local data and routes to login.
+                  } catch (err) {
+                    fail((err as Error).message);
+                    setSigningOut(false);
+                  }
+                }}
+              >
+                <LogOut />
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </section>
+          </div>
         )}
       </main>
       <nav className="bottom" aria-label="Main navigation">
@@ -874,6 +930,7 @@ function Workspace({
             money={money}
             close={() => open(null)}
             done={() => {
+              if (mode.type === "profile") notify("Profile updated");
               open(null);
               void refresh().catch((err) => fail(err.message));
             }}

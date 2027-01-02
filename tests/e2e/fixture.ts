@@ -267,6 +267,8 @@ export async function setupLedger(page: Page, empty = false) {
         table = u.pathname.split("/").pop()!;
       const v = body ? JSON.parse(body) : {};
       const id = v.id ?? u.searchParams.get("id")?.slice(3);
+      if (table === "logout" && method === "POST" && u.searchParams.get("scope") === "local")
+        return { json: {} };
       if (table === "user")
         return { json: { id: owner, email: "test@accounts.hisab.invalid" } };
       if (method !== "GET") {

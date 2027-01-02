@@ -4,6 +4,13 @@ Every rupee accounted for.
 
 YaraPay tracks personal loans, payments on behalf of others, shared bills and repayments. It does not move funds.
 
+## Version 1.5
+
+- In App settings, choose **Hide balances on launch** or **Reduce motion** for this device. The eye button reveals balances for the current session. Hiding balances does not redact notifications, drafts or editor details.
+- People retains your search and archive selection when you return from a friend’s ledger. Search inside the ledger is independent.
+- Profile supports replacing or removing your photo and confirming a new password. Leave the password blank to keep it unchanged.
+- Sign out ends the session on this device. Post any saved drafts first.
+
 ## Install on a phone
 
 Deploy the production Next build over HTTPS with Supabase configured. Share the site URL.
@@ -55,7 +62,7 @@ Add these server-only values to the deployment environment (and to local .env.lo
 - SUPABASE_SERVICE_ROLE_KEY: server-only key used by /api/push/notify and /api/push/test to read subscriptions and remove expired endpoints.
 - PUSH_WEBHOOK_SECRET: random shared secret that authenticates the database webhook.
 
-Apply migrations through `20270108000000_signed_dispatch.sql`. Store the same random PUSH_WEBHOOK_SECRET in Supabase Vault under `yarapay_push_webhook` and in the production server environment. Redeploy after rotating it. The database trigger uses pg_net to POST a signed ID to https://yarapay.netlify.app/api/push/notify after commit. Configure the target in the migration for other deployments. Avoid adding a second dashboard webhook. Plain PostgreSQL skips delivery without Vault and pg_net. New unread events notify the other party. The recipient needs an active push subscription. Delivery is best effort, with no retry queue. The inbox remains available even if delivery fails.
+Apply migrations through `20270109000000_push_origin.sql`. Store the same random PUSH_WEBHOOK_SECRET in Supabase Vault under `yarapay_push_webhook` and in the production server environment. Redeploy after rotating it. Set the Vault secret `yarapay_push_origin` to the production HTTPS origin without a trailing slash. Until configured, automatic pushes are paused. The trigger uses pg_net to POST a signed ID to `/api/push/notify` after commit. Avoid adding a second dashboard webhook. Plain PostgreSQL skips delivery without Vault and pg_net. New unread events notify the other party. The recipient needs an active push subscription. Delivery is best effort, with no retry queue. The inbox remains available even if delivery fails.
 
 On a supported phone or browser (installed PWA on iOS 16.4+ and Android; desktop Chromium or Firefox), open Settings → Push notifications → Enable, allow permission, and use Send test. Registering a device moves its endpoint to the signed-in account, and signing out unsubscribes it. Subscriptions live in public.push_subscriptions with RLS and the register_push RPC; endpoints that report HTTP 404/410 are pruned automatically. Automated tests cover payload formatting, the service worker push/click handlers and the subscription SQL policy. Live closed-app delivery must be verified on real devices after deployment. For database delivery checks, run tests/friends.sql and tests/push.sql on a disposable project and use two real accounts.
 
@@ -115,11 +122,11 @@ Before release, verify two separate accounts, email confirmation and recovery, l
 
 ## Deployment and remaining work
 
-Deploy the repository root to Vercel (Next.js preset) or Netlify. On Netlify, import the Git repository; `netlify.toml` sets the build command, `.next` output and Node 24, and Netlify's Next.js adapter handles App Router and Route Handlers automatically. Set the public variables plus server-only `SUPABASE_SERVICE_ROLE_KEY`, VAPID keys and `PUSH_WEBHOOK_SECRET` for each environment before building (all seven variables in the host's environment settings; `NEXT_PUBLIC_*` must be available at build time), apply all migrations to the corresponding database (including `20270106000000_push_subscriptions.sql`), configure the signed push trigger and Vault secret described above, and configure exact auth redirects. Use HTTPS. Keep preview data separate from production.
+Deploy the repository root to Vercel with the Next.js preset and Node 24. Set the public variables plus server-only `SUPABASE_SERVICE_ROLE_KEY`, VAPID keys and `PUSH_WEBHOOK_SECRET` for each environment before building (all seven variables in the host's environment settings; `NEXT_PUBLIC_*` must be available at build time), apply all migrations to the corresponding database (including `20270106000000_push_subscriptions.sql`), configure the signed push trigger and Vault secret described above, and configure exact auth redirects. Use HTTPS. Keep preview data separate from production.
 
 ### Production readiness
 
-Run `node --env-file=.env.local scripts/check-production.mjs` for a local configuration check. It validates variable presence, key placement, URL format and VAPID settings without printing secrets or deploying. The Netlify production build runs this check automatically. Configure all seven variables in the production build environment and the server variables in the functions environment. Use a Supabase publishable key for the client. Keep private keys out of public variables and preview builds. Rotate any credentials previously shared in chat before release.
+Run `node --env-file=.env.local scripts/check-production.mjs` for a local configuration check. It validates variable presence, key placement, URL format and VAPID settings without printing secrets or deploying. The Vercel production build runs this check automatically. Configure all seven variables in the production build environment and the server variables in the functions environment. Use a Supabase publishable key for the client. Keep private keys out of public variables and preview builds. Rotate any credentials previously shared in chat before release.
 
 The repository does not include a deploy step in CI. Connected Git hosts may independently trigger automatic builds, so check the site's deployment controls before pushing. Only publish when explicitly requested.
 
