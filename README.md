@@ -6,6 +6,9 @@ YaraPay tracks personal loans, payments on behalf of others, shared bills and re
 
 ## Version 1.5
 
+- Apply `20270110000000_delete_private_contacts.sql` before enabling contact deletion. Delete empty private contacts from their ledger. Contacts with entries or shared bills can be archived and restored. Disconnecting a friend keeps both histories.
+- The launch animation runs once per page load. Private contacts, QR pairing and friend requests are managed in Profile.
+
 - In App settings, choose **Hide balances on launch** or **Reduce motion** for this device. The eye button reveals balances for the current session. Hiding balances does not redact notifications, drafts or editor details.
 - People retains your search and archive selection when you return from a friend’s ledger. Search inside the ledger is independent.
 - Profile supports replacing or removing your photo and confirming a new password. Leave the password blank to keep it unchanged.
@@ -47,7 +50,7 @@ Visit http://localhost:3000 and sign in with a Supabase account. Use the checked
 For an existing YaraPay database, run ./Apply-Hisab-Updates.command (or apply pending migrations in order through 20270106000000_push_subscriptions.sql via the Supabase CLI or SQL editor).
 
 1. Register two accounts at /register in separate browser profiles. Complete onboarding using the same currency. Each account gets a random friend code.
-2. In People, open Friends & requests, copy your code and give it privately to your friend. They paste it in People and send a request. Accept from People or the bell. You can decline or cancel pending requests.
+2. In Profile, open Friends & requests, copy your code and give it privately to your friend. They paste it in Profile and send a request. Accept under Profile → Friends & requests. You can decline or cancel pending requests.
 3. Choose the new contact marked Friend. Existing private ledgers remain separate. Record money lent, repayments or a shared bill once. Both accounts see opposite entries automatically. This records an obligation and does not transfer funds. Acceptance enables automatic future entries without per-entry review.
 4. For example, pay a Rs. 2,400 dinner bill split equally with one connected friend. They see their Rs. 1,200 share in the inbox and ledger. A friend sees the date, category, amount and description on their own entry. Other participants and private contact fields stay private. If another person paid, only your share with the payer is recorded. No entries are created between third parties.
 5. The author edits or removes the original entry. Bill changes replace generated entries, so the recipient may see removal and addition notices. Repayments can originate on either account. Disconnect in People to archive both ledgers and stop future synchronization. Archiving a contact alone does not disconnect friends.
@@ -74,7 +77,7 @@ App settings holds theme, font, installation and notification controls. Notifica
 
 ## QR and transaction gestures
 
-Choose Add contact in People for a private ledger. To connect accounts of the same currency, one person selects Show my QR in People or Profile. Only show the QR to your intended friend. The other chooses Scan QR on HTTPS, grants camera access, checks the display name and selects Connect & sync. This creates a fresh shared ledger in both accounts immediately. The invitation is single use, expires after two minutes, and is replaced when you generate another. Camera frames are decoded locally. Manual friend codes use the separate request and acceptance flow. Pre-existing private entries stay private.
+Choose Add contact in Profile for a private ledger. To connect accounts of the same currency, one person selects Show my QR in Profile. Only show the QR to your intended friend. The other chooses Scan QR on HTTPS, grants camera access, checks the display name and selects Connect & sync. This creates a fresh shared ledger in both accounts immediately. The invitation is single use, expires after two minutes, and is replaced when you generate another. Camera frames are decoded locally. Manual friend codes use the separate request and acceptance flow. Pre-existing private entries stay private.
 
 Activity includes a Shared expenses tab. Settings offers Light and Dark themes, System, Nunito and Classic serif font options, and About. Live preferences persist on the account. The Nunito font is locally packaged under the SIL Open Font License in node_modules/@fontsource-variable/nunito/LICENSE.
 

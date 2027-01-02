@@ -1,3 +1,4 @@
+import { version } from "../package.json";
 import { useEffect, useState } from "react";
 import { BellRing, Info, Moon, Send, Sun, Type } from "lucide-react";
 import { save, type Profile } from "../lib/data";
@@ -239,6 +240,37 @@ export function Preferences({
           details include dates, amounts and notes.
         </p>
         <p>Green means you’re owed money. Red means you owe money.</p>
+        <div className="developer-credit">
+          <div>
+            <small>YaraPay · Version {version}</small>
+            <strong>Developed by hasbeejay</strong>
+          </div>
+          <a
+            href="https://github.com/hasbeejay"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="hasbeejay on GitHub"
+            title="GitHub"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.38.81 1.1.81 2.22v3.3c0 .32.22.7.82.58A12 12 0 0 0 12 .5Z" />
+            </svg>
+          </a>
+          <a
+            href="https://www.linkedin.com/in/hasbeejay/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="hasbeejay on LinkedIn"
+            title="LinkedIn"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path
+                fillRule="evenodd"
+                d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2ZM4.4 9h3.2v10.5H4.4ZM6 4a1.85 1.85 0 1 0 0 3.7A1.85 1.85 0 0 0 6 4Zm4 5v10.5h3.2v-5.2c0-1.5.28-2.74 2.04-2.74 1.74 0 1.77 1.57 1.77 2.84v5.1h3.2v-5.76c0-2.83-.61-5-3.92-5-1.58 0-2.64.87-3.07 1.69h-.05V9Z"
+              />
+            </svg>
+          </a>
+        </div>
       </details>
     </>
   );

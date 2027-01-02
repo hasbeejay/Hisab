@@ -3,6 +3,7 @@ import Link, { openScreen } from "./screen-link";
 import { DeviceSettings, useDeviceOption } from "./device-settings";
 import { Preferences } from "./preferences";
 import { Install } from "./install";
+import { ContactActions } from "./contact-actions";
 import { Friends } from "./friends";
 import { Inbox, Settlement } from "./settlement";
 import { PhotoPicker } from "./photo";
@@ -157,11 +158,11 @@ export default function App(props: Props) {
     );
   if (!data)
     return (
-      <main aria-label="Loading ledger" className="skeleton">
-        <div />
-        <div />
-        <div />
-      </main>
+      <main
+        className="ledger-loading"
+        aria-label="Loading ledger"
+        aria-busy="true"
+      />
     );
   if (!data.profile)
     return (
@@ -601,7 +602,7 @@ function Workspace({
                       : activity
                         ? "Search and manage your transactions."
                         : people
-                          ? "Manage your contacts and shared ledgers."
+                          ? "Find a contact or open a ledger."
                           : ""}
               </p>
             </div>
@@ -661,9 +662,14 @@ function Workspace({
             }
           />
         )}
-        {page === "notifications" && (
-          <Friends d={d} refresh={refresh} scanned={scanCode} />
-        )}
+        {page === "notifications" &&
+          d.friendships?.some((f) => !f.accepted) && (
+            <Link className="row" href="/profile">
+              <UserRoundPlus />
+              Manage friend requests in Profile
+              <ChevronRight />
+            </Link>
+          )}
         {account && (
           <section className="panel profile-card">
             <div className="row">
@@ -700,12 +706,11 @@ function Workspace({
             </Link>
           </section>
         )}
-        {(account || (people && !contact)) && (
+        {account && (
           <FriendQR
             profile={profile}
-            compact={!account}
             refresh={refresh}
-            addContact={people ? addPerson : null}
+            addContact={addPerson}
             scanned={(code) => {
               setScanCode(code);
               const panel =
@@ -717,7 +722,7 @@ function Workspace({
             }}
           />
         )}
-        {(account || (people && !contact)) && (
+        {account && (
           <details className="connections">
             <summary>
               <UserRoundPlus size={19} />
@@ -790,6 +795,14 @@ function Workspace({
         ) : people ? (
           directory
         ) : null}
+        {contact && (
+          <ContactActions
+            key={contact.id}
+            person={contact}
+            data={d}
+            refresh={refresh}
+          />
+        )}
         {expenses && (
           <section className="panel">
             <h2>Shared bills</h2>
@@ -884,7 +897,7 @@ function Workspace({
           }
           onClick={() =>
             !active.length && !contact
-              ? openScreen("/people")
+              ? openScreen("/profile")
               : create("transaction")
           }
         >
@@ -931,6 +944,8 @@ function Workspace({
             close={() => open(null)}
             done={() => {
               if (mode.type === "profile") notify("Profile updated");
+              if (mode.type === "contact" && !mode.id)
+                notify("Contact added to People");
               open(null);
               void refresh().catch((err) => fail(err.message));
             }}

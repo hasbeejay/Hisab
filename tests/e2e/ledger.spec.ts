@@ -89,27 +89,52 @@ test("navigation swaps pages smoothly and slides the glass indicator", async ({
   await expect.poll(() => pill.evaluate((el) => el.style.opacity)).toBe("1");
 });
 
-test("people: add contact, search, open ledger and use support actions", async ({
+test("Profile owns contact creation, QR and requests; People manages ledgers", async ({
   page,
 }) => {
-  await openLedger(page, "/people");
-  await page.getByRole("button", { name: "Add contact" }).first().click();
+  await openLedger(page, "/profile");
+  await expect(page.getByRole("button", { name: /Show my QR/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Scan QR/ })).toBeVisible();
+  await expect(page.locator(".connections")).toBeVisible();
+  await page.getByRole("button", { name: "Add contact" }).click();
   const dialog = page.getByRole("dialog", { name: "Add contact" });
-  await expect(dialog).toBeVisible();
   await dialog.getByLabel("Name").fill("Test Friend");
   await dialog.getByLabel("Phone").fill("03001234567");
   await dialog.getByRole("button", { name: "Save contact" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Test Friend")).toBeVisible();
-
+  await page.locator("nav:visible a[href='/people']").click();
+  await expect(
+    page.locator(".people-actions,.connections,.launch"),
+  ).toHaveCount(0);
   await page.getByLabel("Search").fill("Test");
-  await expect(page.getByText("Test Friend")).toBeVisible();
   await expect(page.getByText("Sara Khan")).toHaveCount(0);
-  await page.getByLabel("Search").fill("");
+  await page.getByText("Test Friend").click();
+  const remove = page.getByRole("button", { name: "Delete contact" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await remove.click();
+  await expect(remove).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await expect(page).toHaveURL(/\/people$/);
+  await expect(page.getByText("Test Friend")).toHaveCount(0);
+});
 
-  // Private contact still exposes scan/show QR choices for linking accounts.
-  await expect(page.getByRole("button", { name: /Show my QR/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Scan QR/ })).toBeVisible();
+test("private ledger history survives archive and restore", async ({
+  page,
+}) => {
+  await openLedger(page, "/people/2");
+  await expect(
+    page.getByRole("button", { name: "Delete contact" }),
+  ).toHaveCount(0);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Archive contact" }).click();
+  await expect(page).toHaveURL(/\/people$/);
+  await page.getByLabel("Filter", { exact: true }).selectOption("archived");
+  await page.getByText("Maham Shah").click();
+  await page.getByRole("button", { name: "Restore contact" }).click();
+  await expect(
+    page.getByRole("button", { name: "Archive contact" }),
+  ).toBeVisible();
 });
 
 test("friend ledger shows bilateral cards, request and payment flows", async ({
@@ -420,7 +445,9 @@ test("profile photo upload, removal and cancellation", async ({ page }) => {
   await expect(remove).toHaveCount(0);
 });
 
-test("sign out confirms and ends only the current session", async ({ page }) => {
+test("sign out confirms and ends only the current session", async ({
+  page,
+}) => {
   await openLedger(page, "/settings");
   const signOut = page.getByRole("button", { name: "Sign out" });
   page.once("dialog", (dialog) => dialog.dismiss());

@@ -67,7 +67,7 @@ async function account(name) {
   await page.fill("[name=name]", name);
   await page.getByText("Start using YaraPay").click();
   await page.waitForURL("**/overview");
-  await page.goto(origin + "/people");
+  await page.goto(origin + "/profile");
   await page.getByText("Show my QR").waitFor();
   return Object.assign(entry, { page });
 }

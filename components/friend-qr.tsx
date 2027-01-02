@@ -6,13 +6,11 @@ import { qrFriend, type Profile } from "../lib/data";
 import { Button } from "./ui/button";
 export function FriendQR({
   profile,
-  compact,
   scanned,
   refresh,
   addContact,
 }: {
   profile: Profile;
-  compact: boolean;
 
   scanned: (code: string) => void;
   refresh: () => Promise<void>;
@@ -89,18 +87,14 @@ export function FriendQR({
   }
   return (
     <>
-      <section className={compact ? "people-actions" : "panel friend-qr"}>
-        {compact ? (
-          <div className="panel">
-            <h2>Private contact</h2>
-            <p>Only you can see this ledger.</p>
-            {addContact}
-          </div>
-        ) : (
-          <h2>My friend QR</h2>
-        )}
-        <div className={compact ? "panel connect-choice" : "qr-options"}>
-          {compact && <h2>Connect on YaraPay</h2>}
+      <section className="people-actions">
+        <div className="panel">
+          <h2>Private contact</h2>
+          <p>Only you can see this ledger.</p>
+          {addContact}
+        </div>
+        <div className="panel connect-choice">
+          <h2>Connect on YaraPay</h2>
           <p>Scan a friend’s QR code to share a ledger.</p>
           <div className="actions">
             <Button
@@ -291,7 +285,9 @@ function Scanner({
           <X />
         </Button>
       </div>
-      <div className="scan-frame"><video ref={video} muted playsInline /></div>
+      <div className="scan-frame">
+        <video ref={video} muted playsInline />
+      </div>
       <p role="status">
         {error || "Center their QR code. Check their name before connecting."}
       </p>

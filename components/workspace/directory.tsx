@@ -54,9 +54,15 @@ export function Directory({
       </div>
       {!list.length && (
         <div className="empty">
-          {totalContacts
-            ? "No matching contacts."
-            : "Add someone to start a ledger."}
+          {totalContacts ? (
+            "No matching contacts."
+          ) : home ? (
+            "Add someone to start a ledger."
+          ) : (
+            <Link href="/profile">
+              Open Profile to add your first contact →
+            </Link>
+          )}
         </div>
       )}
       {list.map((c) => (

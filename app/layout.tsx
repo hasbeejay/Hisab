@@ -1,3 +1,4 @@
+import { Launch } from "../components/launch";
 import { Router } from "../components/router";
 import "./global.css";
 export const viewport = {
@@ -19,6 +20,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <Launch />
         <Router />
         {children}
       </body>

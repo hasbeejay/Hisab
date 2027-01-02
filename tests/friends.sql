@@ -24,6 +24,8 @@ begin
  perform public.friend_action('accept',request_id);
  perform set_config('request.jwt.claim.sub',a::text,true);
  select id into strict friend from public.contacts where linked_user_id=b;
+ delete from public.contacts where id=friend;
+ if found then raise exception 'Deleted connected contact'; end if;
  insert into public.transactions(contact_id,kind,currency,amount,category,day)
  values(friend,'lent','PKR',10000,'Loan',current_date) returning id into loan;
  update public.transactions set amount=12000 where id=loan;
