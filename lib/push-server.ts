@@ -108,7 +108,12 @@ export async function verifyUserToken(token: string) {
   });
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
-  return data.user;
+  const state = await admin()
+    .from("account_states")
+    .select("status")
+    .eq("owner_id", data.user.id)
+    .single();
+  return state.data?.status === "active" ? data.user : null;
 }
 
 export async function sendStoredNotification(id: string) {
@@ -118,6 +123,7 @@ export async function sendStoredNotification(id: string) {
     .eq("id", id)
     .maybeSingle();
   if (error) throw Error("Could not load push notification.");
-  if (!data) return { sent: 0, removed: 0, skipped: "Notification unavailable." };
+  if (!data)
+    return { sent: 0, removed: 0, skipped: "Notification unavailable." };
   return sendPushForNotification(data);
 }

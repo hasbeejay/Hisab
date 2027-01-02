@@ -478,3 +478,101 @@ test("download individual hisab with filtered entries", async ({ page }) => {
   expect(file.suggestedFilename()).toBe("YaraPay-Sara-Khan-hisab.pdf");
   expect(await file.failure()).toBeNull();
 });
+
+test("archived users must restore before reading a ledger", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "yarapay-alert-choice:159567fb-cacb-4147-b218-e07c223f7865",
+      "1",
+    ),
+  );
+  await setupLedger(page, false, {
+    status: "pending",
+    tour_pending: false,
+    purge_after: new Date(Date.now() + 86400000).toISOString(),
+  });
+  await page.goto("/overview");
+  await expect(page.locator(".shell")).toHaveCount(0);
+  await page.getByText("Keep my account").click();
+  await expect(page.locator(".shell")).toBeVisible();
+});
+test("new account walkthrough and deletion confirmation", async ({ page }) => {
+  await setupLedger(page, false, {
+    status: "active",
+    tour_pending: true,
+    purge_after: null,
+  });
+  await page.goto("/overview");
+  await page.getByText("Next", { exact: true }).click();
+  await page.getByText("Next", { exact: true }).click();
+  await page
+    .getByText(/Maybe later|Open YaraPay/)
+    .first()
+    .click();
+  await expect(page.locator(".shell")).toBeVisible();
+  await page.goto("/settings");
+  await page.getByText("Delete account", { exact: true }).click();
+  await expect(page.getByText("Schedule deletion")).toBeDisabled();
+  await page.getByLabel("Type DELETE").fill("DELETE");
+  await page.getByText("Schedule deletion").click();
+  await expect(page).toHaveURL(/login/);
+});
+test("admin API rejects unauthenticated reads and changes", async ({
+  request,
+}) => {
+  for (const method of ["GET", "POST"])
+    expect((await request.fetch("/api/yara-admin", { method })).status()).toBe(
+      403,
+    );
+});
+
+test("administrator can inspect account information and suspend with confirmation", async ({
+  page,
+}) => {
+  await setupLedger(page);
+  let status = "active";
+  const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  await page.route("**/api/yara-admin", (route) => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({
+        operation: "suspend",
+        target: id,
+      });
+      status = "suspended";
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({
+      json: {
+        users: [
+          {
+            id,
+            login: "example@yarapay",
+            name: "Example User",
+            status,
+            contacts: 4,
+            entries: 8,
+            bills: 2,
+            devices: 1,
+            joined: new Date().toISOString(),
+          },
+        ],
+        events: [],
+        protectedIds: [],
+      },
+    });
+  });
+  await page.goto("/yara-admin");
+  await expect(page.getByText("Registered accounts")).toBeVisible();
+  await page.getByText("Accounts", { exact: true }).click();
+  await page.getByText("Example User").click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "suspend" }).click();
+  await expect(page.getByText("suspended", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

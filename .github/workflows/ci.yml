@@ -57,6 +57,6 @@ jobs:
           done
       - name: Run SQL authorization and ledger suites
         run: |
-          for file in tests/integration.sql tests/friends.sql tests/archive.sql tests/settlements.sql tests/qr.sql tests/push.sql tests/dispatch.sql; do
+          for file in tests/integration.sql tests/friends.sql tests/archive.sql tests/settlements.sql tests/qr.sql tests/push.sql tests/dispatch.sql tests/lifecycle.sql; do
             psql -v ON_ERROR_STOP=1 -f "$file"
           done

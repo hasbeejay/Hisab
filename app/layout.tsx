@@ -6,7 +6,7 @@ export const viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#193b4b",
+  themeColor: "#1f2937",
 };
 export const metadata = {
   title: "YaraPay • Every rupee accounted for.",

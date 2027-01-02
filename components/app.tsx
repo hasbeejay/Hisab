@@ -1,5 +1,6 @@
 "use client";
 import Link, { openScreen } from "./screen-link";
+import { AccountGate, DeleteAccount, Welcome, offerPush } from "./lifecycle";
 import { DeviceSettings, useDeviceOption } from "./device-settings";
 import { Preferences } from "./preferences";
 import { Install } from "./install";
@@ -91,7 +92,8 @@ export default function App(props: Props) {
     if (!auth)
       read()
         .then((d) => {
-          if (!d.profile && !onboarding) location.replace("/onboarding");
+          if (d.state && d.state.status !== "active") set(d);
+          else if (!d.profile && !onboarding) location.replace("/onboarding");
           else if (d.profile && onboarding) location.replace("/overview");
           else set(d);
         })
@@ -121,14 +123,27 @@ export default function App(props: Props) {
       if (document.hidden || pending) return;
       pending = true;
       try {
-        const result = await db!
-          .from("notifications")
-          .select("created_at")
-          .order("created_at", { ascending: false })
-          .limit(1);
+        const [state, result] = await Promise.all([
+          db!.from("account_states").select("status").limit(1),
+          db!
+            .from("notifications")
+            .select("created_at")
+            .order("created_at", { ascending: false })
+            .limit(1),
+        ]);
+        if (state.data?.[0] && state.data[0].status !== "active" && !stopped) {
+          clearOfflineCache();
+          location.reload();
+          return;
+        }
         if (!result.error && result.data?.[0]?.created_at !== last) {
           const next = await read();
-          if (!stopped && next.profile?.owner_id === owner) set(next);
+          if (
+            !stopped &&
+            (next.profile?.owner_id === owner ||
+              (next.state && next.state.status !== "active"))
+          )
+            set(next);
         }
       } catch {
         /* Retry on the next tick after connection loss. */
@@ -165,6 +180,22 @@ export default function App(props: Props) {
         aria-busy="true"
       />
     );
+  if (data.state && data.state.status !== "active")
+    return <AccountGate state={data.state} />;
+  if (
+    data.profile &&
+    owner &&
+    data.state &&
+    !data.offline &&
+    (data.state.tour_pending || offerPush(owner))
+  )
+    return (
+      <Welcome
+        theme={data.profile.theme}
+        owner={owner}
+        tour={data.state.tour_pending}
+      />
+    );
   if (!data.profile)
     return (
       <Editor
@@ -183,12 +214,19 @@ export default function App(props: Props) {
       onTheme={async (theme) => {
         if (!owner) throw Error("Sign in to change your theme.");
         await saveTheme(owner, theme);
-        set(current => current?.profile?.owner_id === owner
-          ? {...current, profile:{...current.profile, theme}} : current);
+        set((current) =>
+          current?.profile?.owner_id === owner
+            ? { ...current, profile: { ...current.profile, theme } }
+            : current,
+        );
       }}
       refresh={async () => {
         const latest = await read();
-        if (latest.profile?.owner_id === owner) set(latest);
+        if (
+          latest.profile?.owner_id === owner ||
+          (latest.state && latest.state.status !== "active")
+        )
+          set(latest);
       }}
     />
   );
@@ -200,7 +238,11 @@ function Workspace({
   id,
   onTheme,
   refresh,
-}: Props & { onTheme:(theme:string)=>Promise<void>; d: Data; refresh: () => Promise<void> }) {
+}: Props & {
+  onTheme: (theme: string) => Promise<void>;
+  d: Data;
+  refresh: () => Promise<void>;
+}) {
   const route = page + "/" + (id ?? "");
   const [previous, remember] = useState(route);
   const [archived, showArchive] = useState(false);
@@ -292,7 +334,7 @@ function Workspace({
   useLayoutEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const saved = meta?.getAttribute("content");
-    meta?.setAttribute("content", theme === "dark" ? "#193b4b" : "#f2f6f6");
+    meta?.setAttribute("content", theme === "dark" ? "#1f2937" : "#f8f8f5");
     return () => {
       if (saved) meta?.setAttribute("content", saved);
     };
@@ -863,6 +905,7 @@ function Workspace({
                 </span>
               </Link>
               <Install />
+              <DeleteAccount />
               <button
                 className="row sign-out"
                 disabled={signingOut}

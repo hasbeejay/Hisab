@@ -155,3 +155,25 @@ Append `--push` to request a real test notification in an isolated Chrome profil
 
 
 Future milestones include consistent paged snapshots for large ledgers, optimistic concurrency checks, groups, trip scoping and real-time updates. Later work can add attachments, statement exports, reminders, receipt and note import, debt simplification and currency-specific summaries. 
+
+### Account management and first use
+
+Apply migrations in order through `20270113000000_account_lifecycle.sql` **before deploying this client**. Run the migration as the database owner. Existing accounts skip the walkthrough. New users see three illustrated examples, then choose whether to allow notifications. Each supported device with undecided permission gets a first-use prompt. Browser permission requires a tap. On iOS open the installed Home Screen app. Settings remains available for opting in later.
+
+Settings → Delete account requires typing DELETE. The account immediately loses ledger access and registered push endpoints. Sign in and choose **Keep my account** before the server deadline (168 hours), or sign out to keep deletion scheduled. Re-enable notifications after restoration. Offline copies on other devices can remain available until those devices reconnect. After expiry, the purge removes Auth and owned ledger data, detaches shared contacts and retains the other person's copies. Account actions retain opaque actor and subject IDs for audit.
+
+The migration schedules the purge every 15 minutes when pg_cron is available. Verify as database owner before enabling deletion in production.
+
+```sql
+select jobid, schedule, active from cron.job where jobname='yarapay-account-purge';
+select count(*) as overdue from public.account_states
+where status='pending' and purge_after < now() - interval '15 minutes';
+```
+
+If pg_cron is unavailable, schedule `select public.purge_expired_accounts();` with a trusted database-owner scheduler. Do not expose that function to clients. Investigate overdue rows and database warnings if a purge fails.
+
+### Administration
+
+Set the **server-only** environment variable `YARAPAY_ADMIN_IDS` to comma-separated Supabase Auth UUIDs for trusted administrators and configure the existing service key. An empty allowlist denies access. Sign in normally and open `/yara-admin` directly. No navigation link is shown. Remove a UUID from the deployment environment and restart to revoke access.
+
+The overview counts accounts, signups, contact records, ledger entries (including mirrored copies), bills and push devices. Accounts supports searching, filtering, inspection, suspension, reactivation and scheduled deletion or recovery. Listed admins cannot be targeted through the panel. Audit log shows the last 200 lifecycle actions. The report excludes passwords, private notes, amounts and push endpoints. It currently loads the whole account directory per refresh. Add server-side pagination for large deployments.

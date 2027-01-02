@@ -3,8 +3,8 @@
   "short_name": "YaraPay",
   "display": "standalone",
   "start_url": "/overview",
-  "background_color": "#f2f6f6",
-  "theme_color": "#193b4b",
+  "background_color": "#f8f8f5",
+  "theme_color": "#1f2937",
   "icons": [
     {
       "src": "/icon.svg",

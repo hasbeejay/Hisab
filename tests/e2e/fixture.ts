@@ -126,7 +126,7 @@ function sample(): Data {
   };
 }
 
-export async function setupLedger(page: Page, empty = false) {
+export async function setupLedger(page: Page, empty = false, state?:Data["state"]) {
   const d = sample();
   if (empty) {
     d.contacts = [];
@@ -266,6 +266,8 @@ export async function setupLedger(page: Page, empty = false) {
       const u = new URL(url),
         table = u.pathname.split("/").pop()!;
       const v = body ? JSON.parse(body) : {};
+      if(table==="account_states")return {json:state?[state]:[],headers:{"content-range":state?"*/1":"*/0"}};
+      if(table==="change_account" && state){state.tour_pending=false;state.status=v.operation==="delete"?"pending":"active";return {json:null};}
       const id = v.id ?? u.searchParams.get("id")?.slice(3);
       if (table === "logout" && method === "POST" && u.searchParams.get("scope") === "local")
         return { json: {} };

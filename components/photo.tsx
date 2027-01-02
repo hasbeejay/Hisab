@@ -38,7 +38,7 @@ export function PhotoPicker({
               const canvas = document.createElement("canvas");
               canvas.width = canvas.height = 240;
               const ctx = canvas.getContext("2d")!;
-              ctx.fillStyle = "#f2f6f6";
+              ctx.fillStyle = "#f8f8f5";
               ctx.fillRect(0, 0, 240, 240);
               ctx.drawImage(
                 image,

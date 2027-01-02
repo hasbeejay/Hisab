@@ -63,7 +63,13 @@ export type Part = {
   contact_id: string | null;
   amount: number;
 };
+export type AccountState = {
+  status: "active" | "pending" | "suspended";
+  purge_after: string | null;
+  tour_pending: boolean;
+};
 export type Data = {
+  state?: AccountState;
   username?: string;
   friendships?: Friendship[];
   notifications?: Notice[];
@@ -122,7 +128,9 @@ export async function read(): Promise<Data> {
         const { data, error, count } = await db!
           .from(table)
           .select("*", { count: "exact" })
-          .order(table === "profiles" ? "owner_id" : "id")
+          .order(
+            ["profiles", "account_states"].includes(table) ? "owner_id" : "id",
+          )
           .range(i, i + 499);
         if (error) throw Error(error.message);
         rows.push(...data);
@@ -140,6 +148,7 @@ export async function read(): Promise<Data> {
       friendships,
       notifications,
       paid,
+      states,
     ] = await Promise.all(
       [
         "profiles",
@@ -150,8 +159,21 @@ export async function read(): Promise<Data> {
         "friendships",
         "notifications",
         "paid_entries",
+        "account_states",
       ].map(all),
     );
+    const state = states[0] as AccountState | undefined;
+    if (state && state.status !== "active") {
+      clearOfflineCache();
+      return {
+        state,
+        profile: null,
+        contacts: [],
+        transactions: [],
+        expenses: [],
+        expense_participants: [],
+      };
+    }
     const archived = new Set(
       (paid as { id: string; repayment_id: string | null }[]).flatMap((x) => [
         x.id,
@@ -160,6 +182,7 @@ export async function read(): Promise<Data> {
     );
     for (const e of transactions as Entry[]) e.archived = archived.has(e.id);
     const data = {
+      state,
       username: accountName(user.email),
       friendships,
       notifications,
@@ -202,8 +225,13 @@ export async function read(): Promise<Data> {
 }
 export async function saveTheme(owner: string, theme: string) {
   requireOnline();
-  const {error} = await db!.from("profiles").update({theme}).eq("owner_id",owner).select("theme").single();
-  if(error) throw Error(error.message);
+  const { error } = await db!
+    .from("profiles")
+    .update({ theme })
+    .eq("owner_id", owner)
+    .select("theme")
+    .single();
+  if (error) throw Error(error.message);
   try {
     const key = cachePrefix + owner;
     const snapshot = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -211,7 +239,9 @@ export async function saveTheme(owner: string, theme: string) {
       snapshot.data.profile.theme = theme;
       localStorage.setItem(key, JSON.stringify(snapshot));
     }
-  } catch { /* Offline storage is optional. */ }
+  } catch {
+    /* Offline storage is optional. */
+  }
 }
 
 export async function save(

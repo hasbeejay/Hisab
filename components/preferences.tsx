@@ -214,7 +214,7 @@ export function Preferences({
       <details className="about">
         <summary>
           <Info />
-          About YaraPay <span className="version">v1.5</span>
+          About YaraPay <span className="version">v2.0 beta</span>
         </summary>
         <h2>Every rupee accounted for.</h2>
         <p>

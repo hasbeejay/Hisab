@@ -13,8 +13,8 @@ export function downloadStatement(data: Data, contact: Contact) {
     profile.currency + " " + decimal(n).replace(/\B(?=(\d{3})+\.)/g, ",");
   const green = "#00683f",
     red = "#ab233f",
-    ink = "#193b4b",
-    muted = "#506871";
+    ink = "#1f2937",
+    muted = "#515c68";
   const tone = (n: number) => (n > 0 ? green : n < 0 ? red : ink);
   const status = (n: number) =>
     n > 0 ? "Owed to you" : n < 0 ? "You owe" : "Settled";
@@ -145,7 +145,7 @@ export function downloadStatement(data: Data, contact: Contact) {
       y += 14;
     }
     y += 22;
-    ctx.fillStyle = "#d5e1e3";
+    ctx.fillStyle = "#dcdfe0";
     ctx.fillRect(36, y - 20, 523, 1);
   }
   finish();
